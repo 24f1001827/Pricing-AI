@@ -125,6 +125,8 @@ def chat(
             "date_column": "date",
         },
         price_demand_curve=prediction.price_demand_curve or [],
+        user_id=current_user.id,
+        db=db,
     )
 
     history = [msg.model_dump() for msg in request.history]

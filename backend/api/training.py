@@ -220,6 +220,8 @@ async def start_training(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    from core.job_queue import enqueue_training_job
+
     recover_stale_jobs(db)
     record_count = db.query(OrderLineItem).filter(OrderLineItem.user_id == current_user.id).count()
     if record_count < MIN_RECORDS_TO_TRAIN:
@@ -250,13 +252,20 @@ async def start_training(
     db.add(job)
     db.commit()
 
-    background_tasks.add_task(
-        run_pipeline,
-        current_user.id,
-        unique_id,
-        current_user.optimization_objective or "revenue",
+    queue_info = enqueue_training_job(
+        user_id=current_user.id,
+        unique_id=unique_id,
+        optimization_objective=current_user.optimization_objective or "revenue",
+        background_tasks=background_tasks,
     )
-    return {"message": "Training started", "unique_id": unique_id}
+    return {"message": "Training started", "unique_id": unique_id, "queue": queue_info}
+
+
+@router.get("/queue-status")
+def training_queue_status(current_user: User = Depends(get_current_user)):
+    from core.job_queue import get_queue_status
+
+    return get_queue_status()
 
 
 @router.get("/status/{unique_id}")
@@ -366,6 +375,9 @@ def run_pipeline(user_id: int, unique_id: str, optimization_objective: str = "re
         job.error_message = None
         db.commit()
 
+        from core.notifications import evaluate_inventory_notifications
+
+        evaluate_inventory_notifications(user_id, db)
         check_retrain_triggers(user_id, db, persist=True)
         logger.info(f"Training pipeline completed for job {unique_id} using {train_res['model_name']}")
     except Exception as e:

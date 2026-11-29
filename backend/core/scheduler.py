@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta
-import threading
 import uuid
 
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -57,7 +56,7 @@ def nightly_evaluation():
 
 
 def _evaluate_user(user, date_str: str, db):
-    from api.training import check_retrain_triggers, run_pipeline
+    from api.training import check_retrain_triggers
 
     calendar = (
         db.query(BusinessCalendar)
@@ -119,6 +118,9 @@ def _evaluate_user(user, date_str: str, db):
     db.commit()
 
     triggers = check_retrain_triggers(user.id, db, persist=True)
+    from core.notifications import evaluate_inventory_notifications
+
+    evaluate_inventory_notifications(user.id, db)
     if triggers["should_retrain"]:
         active_job = (
             db.query(TrainingJob)
@@ -138,12 +140,13 @@ def _evaluate_user(user, date_str: str, db):
         )
         db.add(job)
         db.commit()
-        t = threading.Thread(
-            target=run_pipeline,
-            args=(user.id, unique_id, user.optimization_objective or "revenue"),
+        from core.job_queue import enqueue_training_job
+
+        enqueue_training_job(
+            user_id=user.id,
+            unique_id=unique_id,
+            optimization_objective=user.optimization_objective or "revenue",
         )
-        t.daemon = True
-        t.start()
 
 
 def start_scheduler():

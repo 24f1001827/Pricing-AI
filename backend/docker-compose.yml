@@ -34,17 +34,20 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
-    environment:
-      DATABASE_URL: postgresql+psycopg://pricing:${POSTGRES_PASSWORD}@postgres:5432/pricing
-      MLFLOW_TRACKING_URI: http://mlflow:5000
-      RUN_SCHEDULER: "false"
-    depends_on:
       postgres:
         condition: service_healthy
       mlflow:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     expose:
       - "8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://pricing:${POSTGRES_PASSWORD}@postgres:5432/pricing
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      REDIS_URL: redis://redis:6379/0
+      JOB_QUEUE_BACKEND: redis
+      RUN_SCHEDULER: "false"
     volumes:
       - application-data:/app/data
       - mlflow-artifacts:/app/mlartifacts
@@ -65,6 +68,36 @@ services:
       - caddy-data:/data
       - caddy-config:/config
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: python -m core.worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://pricing:${POSTGRES_PASSWORD}@postgres:5432/pricing
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      REDIS_URL: redis://redis:6379/0
+      JOB_QUEUE_BACKEND: redis
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    volumes:
+      - application-data:/app/data
+      - mlflow-artifacts:/app/mlartifacts
+
   scheduler:
     build: .
     restart: unless-stopped
@@ -73,6 +106,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://pricing:${POSTGRES_PASSWORD}@postgres:5432/pricing
       MLFLOW_TRACKING_URI: http://mlflow:5000
+      REDIS_URL: redis://redis:6379/0
+      JOB_QUEUE_BACKEND: redis
       RUN_SCHEDULER: "true"
     depends_on:
       postgres:

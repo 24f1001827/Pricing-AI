@@ -68,7 +68,7 @@ def build_training_plan(profile: dict) -> TrainingPlan:
         return fallback
 
     try:
-        from agents.llm import get_llm
+        from core.llm import get_llm
 
         llm = get_llm().with_structured_output(TrainingPlan)
         prompt = f"""

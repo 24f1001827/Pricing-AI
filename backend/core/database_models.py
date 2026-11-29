@@ -160,3 +160,45 @@ class WorkspaceHealth(Base):
     triggers = Column(JSON, nullable=True)
     details = Column(JSON, nullable=True)
     checked_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    __table_args__ = (
+        Index("ix_notifications_user_created", "user_id", "created_at"),
+        Index("ix_notifications_user_read", "user_id", "is_read"),
+    )
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    product_id = Column(String, nullable=True)
+    type = Column(String, nullable=False)  # stockout_risk, reorder_now, ab_test_winner, training_complete
+    severity = Column(String, default="warning", nullable=False)  # critical, warning, info
+    title = Column(String, nullable=False)
+    message = Column(Text, nullable=False)
+    extra_data = Column(JSON, nullable=True)
+    is_read = Column(Boolean, default=False, nullable=False)
+    email_sent = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class ABTest(Base):
+    __tablename__ = "ab_tests"
+    __table_args__ = (
+        Index("ix_ab_tests_user_status", "user_id", "status"),
+        Index("ix_ab_tests_user_product", "user_id", "product_id"),
+    )
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    product_id = Column(String, nullable=False)
+    name = Column(String, nullable=False)
+    variant_a_price = Column(Float, nullable=False)
+    variant_b_price = Column(Float, nullable=False)
+    active_variant = Column(String, default="A", nullable=False)  # A or B
+    status = Column(String, default="running", nullable=False)  # draft, running, completed, cancelled
+    start_date = Column(String, nullable=False)
+    end_date = Column(String, nullable=True)
+    target_metric = Column(String, default="revenue", nullable=False)  # revenue, profit, units
+    winner = Column(String, nullable=True)  # A, B, inconclusive
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

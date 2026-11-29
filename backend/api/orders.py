@@ -121,6 +121,9 @@ def create_order(
 
     db.commit()
     db.refresh(db_order)
+    from core.notifications import evaluate_inventory_notifications
+
+    evaluate_inventory_notifications(current_user.id, db)
     logger.info(f"Order {order_id} created for user {current_user.id}")
     return {"order_id": order_id, "total_revenue": round(total_revenue, 2), "total_profit": round(total_profit, 2)}
 
@@ -506,6 +509,9 @@ async def import_orders(
         orders_created += 1
 
     db.commit()
+    from core.notifications import evaluate_inventory_notifications
+
+    evaluate_inventory_notifications(current_user.id, db)
     return {"orders_created": orders_created, "errors": errors or None}
 
 

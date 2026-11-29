@@ -143,10 +143,49 @@ class APIIntegrationTests(unittest.TestCase):
         self.assertEqual(apply_p.status_code, 200)
         self.assertEqual(apply_p.json()["base_price"], round(opt_price, 2))
 
-        # 9. Chat endpoint works even without external LLM key
-        chat_res = self.client.post(f"/predictions/chat/{unique_id}", json={"message": "Summarize pricing", "history": []})
+        # 9. Chat endpoint works even without external LLM key (and answers data Q&A)
+        chat_res = self.client.post(f"/predictions/chat/{unique_id}", json={"message": "What is my total revenue and sales?", "history": []})
         self.assertEqual(chat_res.status_code, 200)
-        self.assertIn("response", chat_res.json())
+        self.assertIn("total_revenue" if "total_revenue" in chat_res.json()["response"] else "revenue", chat_res.json()["response"].lower())
+
+        # 10. Stockout / Reorder Notifications
+        notif_res = self.client.get("/notifications/")
+        self.assertEqual(notif_res.status_code, 200)
+        notif_data = notif_res.json()
+        self.assertGreaterEqual(len(notif_data["items"]), 1)
+        first_notif_id = notif_data["items"][0]["id"]
+        read_res = self.client.post(f"/notifications/{first_notif_id}/read")
+        self.assertEqual(read_res.status_code, 200)
+        self.assertTrue(read_res.json()["is_read"])
+
+        # 11. A/B Price Testing Tracker
+        ab_create = self.client.post("/ab-tests/", json={
+            "product_id": "P001",
+            "name": "Espresso Price Experiment",
+            "variant_a_price": 22.0,
+            "variant_b_price": 35.0,
+            "start_date": "2025-02-01",
+            "target_metric": "revenue",
+        })
+        self.assertEqual(ab_create.status_code, 200)
+        ab_data = ab_create.json()
+        self.assertGreater(ab_data["variant_a"]["orders"], 0)
+        self.assertGreater(ab_data["variant_b"]["orders"], 0)
+        test_id = ab_data["id"]
+
+        ab_switch = self.client.post(f"/ab-tests/{test_id}/switch-variant", json={"active_variant": "B", "apply_price_to_product": True})
+        self.assertEqual(ab_switch.status_code, 200)
+        self.assertEqual(ab_switch.json()["active_variant"], "B")
+
+        ab_complete = self.client.post(f"/ab-tests/{test_id}/complete", json={"apply_winner_price": True})
+        self.assertEqual(ab_complete.status_code, 200)
+        self.assertEqual(ab_complete.json()["status"], "completed")
+        self.assertIn(ab_complete.json()["winner"], ["A", "B", "inconclusive"])
+
+        # 12. External Job Queue Status
+        queue_res = self.client.get("/training/queue-status")
+        self.assertEqual(queue_res.status_code, 200)
+        self.assertEqual(queue_res.json()["backend"], "inline")
 
 
 if __name__ == "__main__":

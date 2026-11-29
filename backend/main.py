@@ -5,7 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from api.ab_tests import router as ab_tests_router
 from api.auth import bootstrap_admin, router as auth_router
+from api.notifications import router as notifications_router
 from api.orders import router as orders_router
 from api.predictions import router as predictions_router
 from api.products import router as products_router
@@ -45,6 +47,8 @@ app.include_router(training_router, prefix="/training", tags=["training"])
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(products_router, prefix="/products", tags=["products"])
 app.include_router(orders_router, prefix="/orders", tags=["orders"])
+app.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
+app.include_router(ab_tests_router, prefix="/ab-tests", tags=["ab-tests"])
 
 
 @app.get("/health")
