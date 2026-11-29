@@ -1,16 +1,23 @@
 import json
+from typing import Any, Dict, Literal
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from agents.chat_agent import create_chat_agent
 from core.database import get_db
-from core.database_models import Prediction, TrainingJob, User
+from core.database_models import ABTest, BusinessCalendar, Prediction, Product, TrainingJob, User
 from core.dependencies import get_current_user
 from core.logger import get_logger
 from models.schemas import ChatRequest
 
 router = APIRouter()
 logger = get_logger(__name__)
+
+
+class ConfirmProposalRequest(BaseModel):
+    action_type: Literal["apply_price", "create_ab_test", "add_calendar_event"]
+    params: Dict[str, Any]
 
 
 def _prediction_payload(prediction: Prediction) -> dict:
@@ -130,5 +137,72 @@ def chat(
     )
 
     history = [msg.model_dump() for msg in request.history]
-    response = chat_fn(request.message, history)
-    return {"response": response}
+    result = chat_fn(request.message, history)
+    if isinstance(result, dict):
+        return result
+    return {"response": result, "proposals": [], "charts": []}
+
+
+@router.post("/chat/confirm-action")
+def confirm_chat_action(
+    payload: ConfirmProposalRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    params = payload.params
+    if payload.action_type == "apply_price":
+        product_id = params.get("product_id")
+        price = float(params.get("price", 0))
+        if not product_id or price <= 0:
+            raise HTTPException(status_code=400, detail="product_id and positive price are required")
+        product = (
+            db.query(Product)
+            .filter(Product.user_id == current_user.id, Product.product_id == product_id)
+            .first()
+        )
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found")
+        if product.min_price is not None and price < product.min_price:
+            raise HTTPException(status_code=400, detail="Price is below min_price guardrail")
+        if product.max_price is not None and price > product.max_price:
+            raise HTTPException(status_code=400, detail="Price exceeds max_price guardrail")
+        product.base_price = round(price, 2)
+        db.commit()
+        return {"status": "applied", "message": f"Updated {product_id} base price to ${product.base_price}"}
+
+    if payload.action_type == "create_ab_test":
+        from api.ab_tests import ABTestCreate, create_ab_test
+
+        req = ABTestCreate(**params)
+        created = create_ab_test(req, db=db, current_user=current_user)
+        return {"status": "created", "message": f"Started A/B test '{created['name']}'", "ab_test": created}
+
+    if payload.action_type == "add_calendar_event":
+        date_str = str(params.get("date", "")).strip()
+        if not date_str:
+            raise HTTPException(status_code=400, detail="date is required")
+        existing = (
+            db.query(BusinessCalendar)
+            .filter(BusinessCalendar.user_id == current_user.id, BusinessCalendar.date == date_str)
+            .first()
+        )
+        if existing:
+            existing.is_closed = bool(params.get("is_closed", existing.is_closed))
+            existing.is_holiday = bool(params.get("is_holiday", existing.is_holiday))
+            existing.is_festival = bool(params.get("is_festival", existing.is_festival))
+            existing.note = params.get("note", existing.note)
+        else:
+            db.add(
+                BusinessCalendar(
+                    user_id=current_user.id,
+                    date=date_str,
+                    is_closed=bool(params.get("is_closed", False)),
+                    is_holiday=bool(params.get("is_holiday", False)),
+                    is_festival=bool(params.get("is_festival", False)),
+                    note=params.get("note"),
+                )
+            )
+        db.commit()
+        return {"status": "saved", "message": f"Saved calendar event for {date_str}"}
+
+    raise HTTPException(status_code=400, detail="Unsupported action")

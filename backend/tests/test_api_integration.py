@@ -143,10 +143,14 @@ class APIIntegrationTests(unittest.TestCase):
         self.assertEqual(apply_p.status_code, 200)
         self.assertEqual(apply_p.json()["base_price"], round(opt_price, 2))
 
-        # 9. Chat endpoint works even without external LLM key (and answers data Q&A)
+        # 9. Chat endpoint works even without external LLM key (and returns new envelope)
         chat_res = self.client.post(f"/predictions/chat/{unique_id}", json={"message": "What is my total revenue and sales?", "history": []})
         self.assertEqual(chat_res.status_code, 200)
-        self.assertIn("total_revenue" if "total_revenue" in chat_res.json()["response"] else "revenue", chat_res.json()["response"].lower())
+        chat_body = chat_res.json()
+        self.assertIn("response", chat_body)
+        self.assertIn("proposals", chat_body)
+        self.assertIn("charts", chat_body)
+        self.assertIn("revenue", chat_body["response"].lower())
 
         # 10. Stockout / Reorder Notifications
         notif_res = self.client.get("/notifications/")
@@ -186,6 +190,47 @@ class APIIntegrationTests(unittest.TestCase):
         queue_res = self.client.get("/training/queue-status")
         self.assertEqual(queue_res.status_code, 200)
         self.assertEqual(queue_res.json()["backend"], "inline")
+
+        # 13. Reports Pipeline: preview, PDF export, schedule CRUD, send-now
+        preview_res = self.client.get("/reports/preview", params={"period_start": "2025-02-01", "period_end": "2025-03-01"})
+        self.assertEqual(preview_res.status_code, 200)
+        preview_data = preview_res.json()
+        self.assertTrue(preview_data["has_data"])
+        self.assertIn("kpis", preview_data)
+        self.assertGreater(preview_data["kpis"]["revenue"], 0)
+
+        pdf_res = self.client.get("/reports/preview/pdf", params={"period_start": "2025-02-01", "period_end": "2025-03-01"})
+        self.assertEqual(pdf_res.status_code, 200)
+        self.assertEqual(pdf_res.headers["content-type"], "application/pdf")
+        self.assertTrue(pdf_res.content.startswith(b"%PDF"))
+
+        sched_res = self.client.post("/reports/schedules", json={
+            "name": "Weekly Digest",
+            "frequency": "weekly",
+            "day_of_week": 0,
+            "send_time": "09:00",
+            "timezone": "Asia/Kolkata",
+            "recipients": ["owner@example.com"],
+            "sections": ["kpis", "top_products", "inventory"],
+            "attach_pdf": True,
+        })
+        self.assertEqual(sched_res.status_code, 200)
+        sched_id = sched_res.json()["id"]
+
+        list_sched = self.client.get("/reports/schedules")
+        self.assertEqual(list_sched.status_code, 200)
+        self.assertTrue(any(s["id"] == sched_id for s in list_sched.json()["schedules"]))
+
+        send_res = self.client.post("/reports/send-now", json={
+            "schedule_id": sched_id,
+            "period_start": "2025-02-01",
+            "period_end": "2025-03-01",
+        })
+        self.assertEqual(send_res.status_code, 200)
+        self.assertIn(send_res.json()["status"], ["sent", "failed"])
+
+        del_sched = self.client.delete(f"/reports/schedules/{sched_id}")
+        self.assertEqual(del_sched.status_code, 200)
 
 
 if __name__ == "__main__":

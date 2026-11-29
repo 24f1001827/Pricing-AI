@@ -202,3 +202,44 @@ class ABTest(Base):
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ReportSchedule(Base):
+    __tablename__ = "report_schedules"
+    __table_args__ = (
+        Index("ix_report_schedules_user_active", "user_id", "is_active"),
+    )
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    name = Column(String, nullable=False)
+    frequency = Column(String, default="weekly", nullable=False)  # daily, weekly, monthly
+    day_of_week = Column(Integer, nullable=True)  # 0=Mon..6=Sun
+    day_of_month = Column(Integer, nullable=True)  # 1..28
+    send_time = Column(String, default="09:00", nullable=False)  # HH:MM
+    timezone = Column(String, default="Asia/Kolkata", nullable=False)
+    recipients = Column(JSON, nullable=False)
+    sections = Column(JSON, nullable=False)
+    attach_pdf = Column(Boolean, default=True, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    unsubscribe_token = Column(String, unique=True, index=True, nullable=False)
+    last_run_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ReportRun(Base):
+    __tablename__ = "report_runs"
+    __table_args__ = (
+        UniqueConstraint("schedule_id", "period_end", name="uq_schedule_period_end"),
+        Index("ix_report_runs_user_created", "user_id", "created_at"),
+    )
+    id = Column(Integer, primary_key=True, index=True)
+    schedule_id = Column(Integer, ForeignKey("report_schedules.id", ondelete="CASCADE"), nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    period_start = Column(String, nullable=False)
+    period_end = Column(String, nullable=False)
+    trigger = Column(String, default="manual", nullable=False)  # scheduled, manual, chat
+    status = Column(String, default="sent", nullable=False)  # sent, failed
+    recipients = Column(JSON, nullable=False)
+    error = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)

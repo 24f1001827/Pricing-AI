@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pricing Intelligence Report</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background-color:#ffffff;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#1e293b;padding:20px 24px;color:#ffffff;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td>
+                    <div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;">Pricing Intelligence Report</div>
+                    <div style="font-size:13px;color:#cbd5e1;margin-top:4px;">{{ period_label }}</div>
+                  </td>
+                  <td align="right" style="font-size:12px;color:#94a3b8;">
+                    As of {{ report.as_of }}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Stale Data Banner -->
+          {% if report.stale_data_banner %}
+          <tr>
+            <td style="background-color:#fff7ed;border-bottom:1px solid #fed7aa;padding:12px 24px;color:#9a3412;font-size:13px;font-weight:600;">
+              ⚠ {{ report.stale_data_banner }}
+            </td>
+          </tr>
+          {% endif %}
+
+          {% if not report.has_data %}
+          <tr>
+            <td style="padding:32px 24px;text-align:center;color:#64748b;font-size:14px;">
+              No order data is available for this workspace yet. Upload orders to populate future reports.
+            </td>
+          </tr>
+          {% else %}
+
+          <!-- KPIs -->
+          {% if report.kpis %}
+          <tr>
+            <td style="padding:20px 24px 8px 24px;">
+              <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:12px;text-transform:uppercase;letter-spacing:0.04em;">Key Metrics</div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="8" style="border-collapse:separate;">
+                <tr>
+                  <td width="25%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;">Revenue</div>
+                    <div style="font-size:18px;font-weight:700;color:#0f172a;margin-top:4px;">₹{{ "{:,.0f}".format(report.kpis.revenue or 0) }}</div>
+                    {% if report.kpi_deltas and report.kpi_deltas.revenue_pct is not none %}
+                    <div style="font-size:11px;margin-top:4px;font-weight:600;color:{{ '#16a34a' if report.kpi_deltas.revenue_pct >= 0 else '#dc2626' }};">
+                      {{ report.kpi_deltas.revenue_arrow }}
+                    </div>
+                    {% endif %}
+                  </td>
+                  <td width="25%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;">Profit</div>
+                    <div style="font-size:18px;font-weight:700;color:#0f172a;margin-top:4px;">₹{{ "{:,.0f}".format(report.kpis.profit or 0) }}</div>
+                    {% if report.kpi_deltas and report.kpi_deltas.profit_pct is not none %}
+                    <div style="font-size:11px;margin-top:4px;font-weight:600;color:{{ '#16a34a' if report.kpi_deltas.profit_pct >= 0 else '#dc2626' }};">
+                      {{ report.kpi_deltas.profit_arrow }}
+                    </div>
+                    {% endif %}
+                  </td>
+                  <td width="25%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;">Orders</div>
+                    <div style="font-size:18px;font-weight:700;color:#0f172a;margin-top:4px;">{{ "{:,}".format(report.kpis.orders or 0) }}</div>
+                    {% if report.kpi_deltas and report.kpi_deltas.orders_pct is not none %}
+                    <div style="font-size:11px;margin-top:4px;font-weight:600;color:{{ '#16a34a' if report.kpi_deltas.orders_pct >= 0 else '#dc2626' }};">
+                      {{ report.kpi_deltas.orders_arrow }}
+                    </div>
+                    {% endif %}
+                  </td>
+                  <td width="25%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;vertical-align:top;">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;">Units Sold</div>
+                    <div style="font-size:18px;font-weight:700;color:#0f172a;margin-top:4px;">{{ "{:,}".format(report.kpis.units or 0) }}</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- Insights -->
+          {% if report.insights %}
+          <tr>
+            <td style="padding:12px 24px;">
+              <div style="background-color:#eef2ff;border-left:4px solid #4f46e5;padding:12px 16px;border-radius:4px;">
+                <div style="font-size:12px;font-weight:700;color:#3730a3;text-transform:uppercase;margin-bottom:6px;">Key Insights</div>
+                <ul style="margin:0;padding-left:18px;font-size:13px;color:#1e293b;line-height:1.5;">
+                  {% for ins in report.insights %}
+                  <li>{{ ins }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- CSS Bar Trend Table -->
+          {% if report.trend_rows %}
+          <tr>
+            <td style="padding:16px 24px;">
+              <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.04em;">Daily Revenue Trend</div>
+              <table role="presentation" width="100%" cellpadding="4" cellspacing="0" style="border-collapse:collapse;font-size:12px;">
+                {% for row in report.trend_rows %}
+                <tr>
+                  <td width="88" style="color:#475569;white-space:nowrap;">{{ row.period or row.date }}</td>
+                  <td style="padding:3px 8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;border-radius:3px;">
+                      <tr>
+                        <td width="{{ row.bar_width or 0 }}%" style="background-color:#4f46e5;height:12px;border-radius:3px;font-size:1px;line-height:12px;">&nbsp;</td>
+                        <td></td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="85" align="right" style="font-weight:600;color:#0f172a;white-space:nowrap;">₹{{ "{:,.0f}".format(row.revenue or 0) }}</td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- Top & Bottom Products -->
+          {% if report.top_products %}
+          <tr>
+            <td style="padding:16px 24px;">
+              <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.04em;">Top Products</div>
+              <table role="presentation" width="100%" cellpadding="8" cellspacing="0" style="border-collapse:collapse;font-size:13px;border:1px solid #e2e8f0;">
+                <tr style="background-color:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;">
+                  <th align="left" style="border-bottom:1px solid #e2e8f0;">Product</th>
+                  <th align="right" style="border-bottom:1px solid #e2e8f0;">Revenue</th>
+                  <th align="right" style="border-bottom:1px solid #e2e8f0;">Units</th>
+                  <th align="right" style="border-bottom:1px solid #e2e8f0;">Profit</th>
+                </tr>
+                {% for p in report.top_products %}
+                <tr>
+                  <td style="border-bottom:1px solid #f1f5f9;">{{ p.product_name or p.product_id }}</td>
+                  <td align="right" style="border-bottom:1px solid #f1f5f9;font-weight:600;">₹{{ "{:,.0f}".format(p.revenue or 0) }}</td>
+                  <td align="right" style="border-bottom:1px solid #f1f5f9;">{{ "{:,}".format(p.units or 0) }}</td>
+                  <td align="right" style="border-bottom:1px solid #f1f5f9;">₹{{ "{:,.0f}".format(p.profit or 0) }}</td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          {% if report.bottom_products %}
+          <tr>
+            <td style="padding:8px 24px 16px 24px;">
+              <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.04em;">Bottom Products</div>
+              <table role="presentation" width="100%" cellpadding="8" cellspacing="0" style="border-collapse:collapse;font-size:13px;border:1px solid #e2e8f0;">
+                <tr style="background-color:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;">
+                  <th align="left" style="border-bottom:1px solid #e2e8f0;">Product</th>
+                  <th align="right" style="border-bottom:1px solid #e2e8f0;">Revenue</th>
+                  <th align="right" style="border-bottom:1px solid #e2e8f0;">Units</th>
+                  <th align="right" style="border-bottom:1px solid #e2e8f0;">Profit</th>
+                </tr>
+                {% for p in report.bottom_products %}
+                <tr>
+                  <td style="border-bottom:1px solid #f1f5f9;">{{ p.product_name or p.product_id }}</td>
+                  <td align="right" style="border-bottom:1px solid #f1f5f9;">₹{{ "{:,.0f}".format(p.revenue or 0) }}</td>
+                  <td align="right" style="border-bottom:1px solid #f1f5f9;">{{ "{:,}".format(p.units or 0) }}</td>
+                  <td align="right" style="border-bottom:1px solid #f1f5f9;">₹{{ "{:,.0f}".format(p.profit or 0) }}</td>
+                </tr>
+                {% endfor %}
+              </table>
+            </td>
+          </tr>
+          {% endif %}
+
+          <!-- Needs Attention: Inventory Alerts, A/B Tests, Anomalies -->
+          {% if report.inventory_alerts or report.ab_test_highlights or report.anomalies %}
+          <tr>
+            <td style="padding:16px 24px;">
+              <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.04em;">Needs Attention</div>
+
+              {% if report.inventory_alerts %}
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:700;color:#b91c1c;margin-bottom:6px;">Inventory Alerts</div>
+                {% for a in report.inventory_alerts %}
+                <div style="padding:8px 10px;margin-bottom:6px;border-radius:4px;font-size:12px;background-color:{{ '#fef2f2' if a.severity == 'critical' else '#fff7ed' }};border:1px solid {{ '#fecaca' if a.severity == 'critical' else '#fed7aa' }};">
+                  <strong>{{ a.title }}</strong><br/>
+                  <span style="color:#475569;">{{ a.message }}</span>
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+
+              {% if report.ab_test_highlights %}
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:6px;">A/B Price Tests</div>
+                <table role="presentation" width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0;">
+                  <tr style="background-color:#f8fafc;color:#475569;">
+                    <th align="left">Test</th>
+                    <th align="left">Product</th>
+                    <th align="left">Status</th>
+                    <th align="left">Winner</th>
+                  </tr>
+                  {% for t in report.ab_test_highlights %}
+                  <tr>
+                    <td style="border-top:1px solid #f1f5f9;">{{ t.name }}</td>
+                    <td style="border-top:1px solid #f1f5f9;">{{ t.product_id }}</td>
+                    <td style="border-top:1px solid #f1f5f9;">{{ t.status }}</td>
+                    <td style="border-top:1px solid #f1f5f9;font-weight:600;">{{ t.winner or '–' }}</td>
+                  </tr>
+                  {% endfor %}
+                </table>
+              </div>
+              {% endif %}
+
+              {% if report.anomalies %}
+              <div>
+                <div style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:6px;">Detected Anomalies</div>
+                <ul style="margin:0;padding-left:18px;font-size:12px;color:#334155;line-height:1.5;">
+                  {% for an in report.anomalies[:8] %}
+                  <li><strong>{{ an.date }}</strong> ({{ an.product_id or 'overall' }}): {{ an.type }} ({{ "%.1f"|format(an.z_score or 0) }}σ){% if an.event %} — {{ an.event }}{% endif %}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endif %}
+
+          {% endif %}
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#f8fafc;padding:16px 24px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;text-align:center;">
+              Sent by Pricing Intelligence Platform.
+              {% if unsubscribe_url %}
+              <br/><a href="{{ unsubscribe_url }}" style="color:#4f46e5;text-decoration:underline;">Unsubscribe from this report schedule</a>
+              {% endif %}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

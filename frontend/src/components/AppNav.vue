@@ -10,6 +10,7 @@
       <router-link to="/orders" class="nav-link"><n-icon><ReceiptOutline /></n-icon> Orders</router-link>
       <router-link to="/inventory" class="nav-link"><n-icon><LayersOutline /></n-icon> Inventory</router-link>
       <router-link to="/ab-tests" class="nav-link"><n-icon><FlaskOutline /></n-icon> A/B Tests</router-link>
+      <router-link to="/reports" class="nav-link"><n-icon><DocumentTextOutline /></n-icon> Reports</router-link>
     </div>
     <div class="nav-right">
       <n-popover trigger="click" placement="bottom-end" :width="360">
@@ -74,6 +75,7 @@ import { useNotificationsStore } from '@/stores/notifications'
 import { NBadge, NButton, NIcon, NPopover, NTag } from 'naive-ui'
 import {
   CubeOutline,
+  DocumentTextOutline,
   FlaskOutline,
   GridOutline,
   LayersOutline,

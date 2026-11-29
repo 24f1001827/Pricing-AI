@@ -149,6 +149,93 @@ def _evaluate_user(user, date_str: str, db):
         )
 
 
+def _is_schedule_due(sched, now_utc: datetime) -> bool:
+    """Return True if an active ReportSchedule is due to run in its configured timezone."""
+    try:
+        from zoneinfo import ZoneInfo
+
+        tz = ZoneInfo(sched.timezone or SCHEDULER_TIMEZONE)
+    except Exception:
+        tz = None
+
+    local_now = now_utc.replace(tzinfo=None)
+    if tz is not None:
+        from datetime import timezone as dt_tz
+
+        local_now = now_utc.replace(tzinfo=dt_tz.utc).astimezone(tz)
+
+    try:
+        hh, mm = [int(x) for x in (sched.send_time or "09:00").split(":")]
+    except Exception:
+        hh, mm = 9, 0
+
+    scheduled_today = local_now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if local_now < scheduled_today:
+        return False
+
+    if sched.frequency == "weekly":
+        if sched.day_of_week is not None and local_now.weekday() != sched.day_of_week:
+            return False
+    elif sched.frequency == "monthly":
+        if sched.day_of_month is not None and local_now.day != sched.day_of_month:
+            return False
+
+    if sched.last_run_at:
+        last_local = sched.last_run_at
+        if tz is not None:
+            from datetime import timezone as dt_tz
+
+            last_local = sched.last_run_at.replace(tzinfo=dt_tz.utc).astimezone(tz)
+        if last_local.date() == local_now.date():
+            return False
+
+    return True
+
+
+def run_due_reports():
+    """Poll active ReportSchedule rows every 15 minutes and send any due reports."""
+    from core.database_models import ReportRun, ReportSchedule
+    from api.reports import _default_period, send_report
+
+    db = SessionLocal()
+    try:
+        if not _acquire_scheduler_lock(db):
+            return
+        now_utc = datetime.utcnow()
+        schedules = db.query(ReportSchedule).filter(ReportSchedule.is_active == True).all()
+        for sched in schedules:
+            try:
+                if not _is_schedule_due(sched, now_utc):
+                    continue
+                period_start, period_end = _default_period(sched.frequency)
+                existing = (
+                    db.query(ReportRun)
+                    .filter(
+                        ReportRun.schedule_id == sched.id,
+                        ReportRun.period_end == period_end,
+                    )
+                    .first()
+                )
+                if existing:
+                    continue
+                send_report(
+                    user_id=sched.user_id,
+                    db=db,
+                    period_start=period_start,
+                    period_end=period_end,
+                    recipients=sched.recipients or [],
+                    sections=sched.sections,
+                    attach_pdf=sched.attach_pdf,
+                    schedule=sched,
+                    trigger="scheduled",
+                )
+            except Exception as exc:
+                logger.error(f"Scheduled report {sched.id} failed: {exc}")
+    finally:
+        _release_scheduler_lock(db)
+        db.close()
+
+
 def start_scheduler():
     scheduler.add_job(
         nightly_evaluation,
@@ -158,6 +245,16 @@ def start_scheduler():
         max_instances=1,
         coalesce=True,
         misfire_grace_time=3600,
+    )
+    scheduler.add_job(
+        run_due_reports,
+        "interval",
+        minutes=15,
+        id="reports",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=900,
     )
     scheduler.start()
     logger.info(f"Scheduler started in timezone {SCHEDULER_TIMEZONE}")

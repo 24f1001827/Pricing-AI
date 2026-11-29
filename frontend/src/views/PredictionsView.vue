@@ -153,7 +153,30 @@
               <p>Ask about your pricing, compare scenarios, or check inventory reorder recommendations.</p>
             </div>
             <div v-for="(msg, i) in chatHistory" :key="i" class="message" :class="msg.role">
-              <div class="message-bubble">{{ msg.content }}</div>
+              <div class="message-bubble">
+                <div>{{ msg.content }}</div>
+                <div v-if="msg.charts && msg.charts.length" class="chat-charts">
+                  <div v-for="(chart, ci) in msg.charts" :key="ci" class="chat-chart-box">
+                    <p class="chat-chart-title">{{ chart.title }}</p>
+                    <canvas :ref="(el) => renderInlineChart(el, chart, `${i}-${ci}`)" height="160"></canvas>
+                  </div>
+                </div>
+                <div v-if="msg.proposals && msg.proposals.length" class="chat-proposals">
+                  <div v-for="prop in msg.proposals" :key="prop.proposal_id" class="proposal-box">
+                    <span class="proposal-summary">{{ prop.summary }}</span>
+                    <n-button
+                      v-if="!prop.confirmed"
+                      size="tiny"
+                      type="primary"
+                      :loading="prop.confirming"
+                      @click="confirmProposal(prop)"
+                    >
+                      Confirm &amp; Execute
+                    </n-button>
+                    <n-tag v-else type="success" size="tiny">Confirmed</n-tag>
+                  </div>
+                </div>
+              </div>
             </div>
             <div v-if="chatLoading" class="message assistant">
               <div class="message-bubble typing">
@@ -284,9 +307,52 @@ const curveColumns = [
 const suggestions = [
   'Why is this the optimal price?',
   'Which products need restocking?',
-  'What drives demand most?',
-  'What if I raise price by 15%?',
+  'What is my total revenue and top products?',
+  'How accurate have past forecasts been?',
 ]
+
+const inlineCharts = new Map()
+
+function renderInlineChart(canvasEl, spec, key) {
+  if (!canvasEl || inlineCharts.has(key)) return
+  import('chart.js').then(({ Chart, registerables }) => {
+    Chart.register(...registerables)
+    const existing = Chart.getChart(canvasEl)
+    if (existing) existing.destroy()
+    const instance = new Chart(canvasEl, {
+      type: spec.chart_type || 'bar',
+      data: {
+        labels: spec.labels || [],
+        datasets: (spec.datasets || []).map((ds, idx) => ({
+          label: ds.label || `Series ${idx + 1}`,
+          data: ds.data || [],
+          backgroundColor: idx === 0 ? 'rgba(22,115,90,0.65)' : 'rgba(50,108,121,0.65)',
+          borderColor: idx === 0 ? '#16735a' : '#326c79',
+          borderWidth: 2,
+          tension: 0.35,
+        })),
+      },
+      options: { responsive: true, maintainAspectRatio: false },
+    })
+    inlineCharts.set(key, instance)
+  })
+}
+
+async function confirmProposal(prop) {
+  prop.confirming = true
+  try {
+    const res = await api.post('/predictions/chat/confirm-action', {
+      action_type: prop.action_type,
+      params: prop.params,
+    })
+    prop.confirmed = true
+    notice.value = res.data.message || 'Action executed.'
+  } catch (err) {
+    error.value = err.response?.data?.detail || 'Failed to execute proposed action'
+  } finally {
+    prop.confirming = false
+  }
+}
 
 async function applyPrice(productId, price) {
   try {
@@ -379,9 +445,14 @@ async function sendMessage() {
   try {
     const res = await api.post(`/predictions/chat/${uniqueId}`, {
       message: msg,
-      history: chatHistory.value.slice(0, -1),
+      history: chatHistory.value.slice(0, -1).map((m) => ({ role: m.role, content: m.content })),
     })
-    chatHistory.value.push({ role: 'assistant', content: res.data.response })
+    chatHistory.value.push({
+      role: 'assistant',
+      content: res.data.response,
+      proposals: (res.data.proposals || []).map((p) => ({ ...p, confirmed: false, confirming: false })),
+      charts: res.data.charts || [],
+    })
   } catch (err) {
     console.error('Unable to send pricing-assistant message', err)
     chatHistory.value.push({ role: 'assistant', content: 'Sorry, I could not process that. Try again.' })
@@ -441,5 +512,11 @@ function sendSuggestion(s) {
 
 .chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .chat-input { display: flex; gap: 8px; }
+.chat-charts { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.chat-chart-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; height: 210px; }
+.chat-chart-title { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.chat-proposals { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.proposal-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--primary); background: var(--primary-light); font-size: 13px; }
+.proposal-summary { font-weight: 600; color: var(--text-primary); }
 .loading-state { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 80px 0; color: var(--text-muted); }
 </style>

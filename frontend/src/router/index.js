@@ -10,6 +10,7 @@ const routes = [
   { path: '/orders', name: 'orders', component: () => import('@/views/OrdersView.vue'), meta: { requiresAuth: true } },
   { path: '/inventory', name: 'inventory', component: () => import('@/views/InventoryView.vue'), meta: { requiresAuth: true } },
   { path: '/ab-tests', name: 'ab-tests', component: () => import('@/views/ABTestsView.vue'), meta: { requiresAuth: true } },
+  { path: '/reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { requiresAuth: true } },
   { path: '/training/:uniqueId', name: 'training', component: () => import('@/views/TrainingView.vue'), meta: { requiresAuth: true } },
   { path: '/predictions/:uniqueId', name: 'predictions', component: () => import('@/views/PredictionsView.vue'), meta: { requiresAuth: true } },
 ]
