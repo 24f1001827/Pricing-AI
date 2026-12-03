@@ -9,7 +9,7 @@
           <h1>Good {{ timeOfDay }}, {{ firstName }}</h1>
           <p class="subtitle">Here's what's happening with your business</p>
         </div>
-        <n-button type="primary" size="large" :loading="isTraining" @click="startTraining">
+        <n-button v-if="authStore.canManage" type="primary" size="large" :loading="isTraining" @click="startTraining">
           <n-icon><SparklesOutline /></n-icon> Train model
         </n-button>
       </div>
@@ -21,7 +21,7 @@
       <n-alert v-if="retrainSuggestion?.should_retrain" type="warning" style="margin-bottom: 20px">
         <template #header>Retraining Recommended</template>
         Reasons: {{ retrainSuggestion.triggers.join(', ') }}
-        <n-button size="small" type="warning" style="margin-left: 12px" @click="startTraining">Retrain Now</n-button>
+        <n-button v-if="authStore.canManage" size="small" type="warning" style="margin-left: 12px" @click="startTraining">Retrain Now</n-button>
       </n-alert>
 
       <n-alert v-if="inventoryAlertCount > 0" type="info" style="margin-bottom: 20px">

@@ -232,6 +232,65 @@ class APIIntegrationTests(unittest.TestCase):
         del_sched = self.client.delete(f"/reports/schedules/{sched_id}")
         self.assertEqual(del_sched.status_code, 200)
 
+        # 14. RBAC: Owner creates Employee, Employee shares workspace with redacted cost/profit & restricted actions
+        emp_res = self.client.post("/team/employees", json={
+            "name": "Warehouse Staff",
+            "email": "staff@example.com",
+            "password": "StaffPassword123",
+        })
+        self.assertEqual(emp_res.status_code, 201)
+        emp_id = emp_res.json()["id"]
+        self.assertEqual(emp_res.json()["role"], "employee")
+
+        # Log in as employee using a separate TestClient session
+        emp_client = TestClient(app)
+        emp_login = emp_client.post("/auth/login", json={"email": "staff@example.com", "password": "StaffPassword123"})
+        self.assertEqual(emp_login.status_code, 200)
+        self.assertEqual(emp_login.json()["role"], "employee")
+
+        # Employee sees owner's products & orders, but cost/profit are redacted
+        emp_prods = emp_client.get("/products/")
+        self.assertEqual(emp_prods.status_code, 200)
+        self.assertEqual(len(emp_prods.json()), 1)
+        self.assertIsNone(emp_prods.json()[0]["cost"])
+
+        emp_summary = emp_client.get("/orders/summary")
+        self.assertEqual(emp_summary.status_code, 200)
+        self.assertGreater(emp_summary.json()["total_revenue"], 0)
+        self.assertIsNone(emp_summary.json()["total_profit"])
+
+        emp_report = emp_client.get("/reports/preview", params={"period_start": "2025-02-01", "period_end": "2025-03-01"})
+        self.assertEqual(emp_report.status_code, 200)
+        self.assertIsNone(emp_report.json()["kpis"]["profit"])
+
+        # Employee CAN restock & use restricted AI chat
+        emp_restock = emp_client.post("/products/P001/restock", json={"quantity": 10})
+        self.assertEqual(emp_restock.status_code, 200)
+        self.assertIsNone(emp_restock.json()["cost"])
+
+        emp_chat_profit = emp_client.post(f"/predictions/chat/{unique_id}", json={"message": "What is my profit?", "history": []})
+        self.assertEqual(emp_chat_profit.status_code, 200)
+        self.assertIn("restricted", emp_chat_profit.json()["response"].lower())
+
+        emp_chat_sales = emp_client.post(f"/predictions/chat/{unique_id}", json={"message": "What is my total revenue?", "history": []})
+        self.assertEqual(emp_chat_sales.status_code, 200)
+        self.assertIn("revenue", emp_chat_sales.json()["response"].lower())
+        self.assertNotIn("profit", emp_chat_sales.json()["response"].lower())
+
+        # Employee is BLOCKED (403) from pricing, training, A/B tests, schedules, team, and confirm-action
+        self.assertEqual(emp_client.post("/products/P001/apply-price", json={"price": 25.0}).status_code, 403)
+        self.assertEqual(emp_client.post("/training/start").status_code, 403)
+        self.assertEqual(emp_client.get("/team/employees").status_code, 403)
+        self.assertEqual(emp_client.get("/reports/schedules").status_code, 403)
+        self.assertEqual(
+            emp_client.post("/predictions/chat/confirm-action", json={"action_type": "apply_price", "params": {"product_id": "P001", "price": 25.0}}).status_code,
+            403,
+        )
+
+        # Owner removes employee
+        del_emp = self.client.delete(f"/team/employees/{emp_id}")
+        self.assertEqual(del_emp.status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

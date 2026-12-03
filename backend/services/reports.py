@@ -66,6 +66,7 @@ def build_report(
     start_date: str,
     end_date: str,
     sections: Optional[list[str]] = None,
+    hide_financials: bool = False,
 ) -> dict[str, Any]:
     """
     Build a structured report dict for the given period.
@@ -111,7 +112,7 @@ def build_report(
         )
         report["kpis"] = {
             "revenue": summary.get("revenue", 0.0),
-            "profit": summary.get("profit", 0.0),
+            "profit": None if hide_financials else summary.get("profit", 0.0),
             "orders": summary.get("orders", 0),
             "units": summary.get("units_sold", 0),
         }
@@ -133,7 +134,7 @@ def build_report(
             )
             deltas = comp.get("deltas", {})
             rev_pct = deltas.get("revenue", {}).get("pct_change") if comp["period_a"].get("orders", 0) > 0 else None
-            prof_pct = deltas.get("profit", {}).get("pct_change") if comp["period_a"].get("orders", 0) > 0 else None
+            prof_pct = None if hide_financials else (deltas.get("profit", {}).get("pct_change") if comp["period_a"].get("orders", 0) > 0 else None)
             ord_pct = deltas.get("orders", {}).get("pct_change") if comp["period_a"].get("orders", 0) > 0 else None
             units_pct = deltas.get("units_sold", {}).get("pct_change") if comp["period_a"].get("orders", 0) > 0 else None
             report["kpi_deltas"] = {
@@ -142,7 +143,7 @@ def build_report(
                 "orders_pct": ord_pct,
                 "units_pct": units_pct,
                 "revenue_arrow": _arrow(rev_pct),
-                "profit_arrow": _arrow(prof_pct),
+                "profit_arrow": None if hide_financials else _arrow(prof_pct),
                 "orders_arrow": _arrow(ord_pct),
             }
         except Exception as exc:
@@ -164,7 +165,7 @@ def build_report(
                     "orders": r.get("orders", 0),
                     "units": r.get("units", 0),
                     "revenue": r.get("revenue", 0.0),
-                    "profit": r.get("profit", 0.0),
+                    "profit": None if hide_financials else r.get("profit", 0.0),
                 }
                 for r in (by_product.get("rows") or [])
             ]

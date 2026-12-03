@@ -21,6 +21,26 @@ from services.analytics import (
 logger = get_logger(__name__)
 
 
+_FINANCIAL_KEYS = frozenset({
+    "cost",
+    "profit",
+    "margin_pct",
+    "total_profit",
+    "avg_daily_profit",
+    "expected_profit",
+    "holding_cost_per_unit",
+    "reorder_cost",
+})
+
+
+def _strip_financials(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {k: _strip_financials(v) for k, v in obj.items() if k not in _FINANCIAL_KEYS}
+    if isinstance(obj, list):
+        return [_strip_financials(item) for item in obj]
+    return obj
+
+
 def create_chat_agent(
     predictions: dict,
     feature_importance: dict,
@@ -29,7 +49,9 @@ def create_chat_agent(
     price_demand_curve: list,
     user_id: Optional[int] = None,
     db: Optional[Session] = None,
+    user_role: str = "owner",
 ):
+    is_restricted = user_role == "employee"
     product_results = predictions.get("product_results") or []
     inventory_recs = predictions.get("inventory_recommendations") or []
     demand_forecast = predictions.get("demand_forecast") or {}
@@ -81,15 +103,17 @@ Guidelines:
 - For period comparisons, price/volume/mix drivers, or promo lift, use `compare_periods`.
 - For actions (apply price, create A/B test, add calendar event), call `propose_action`—never claim an action is already committed until the user confirms it in the UI.
 - Use `make_chart` when a visual bar or line chart adds clarity to trends or comparisons.
+{'''- ROLE RESTRICTION (EMPLOYEE): Unit costs, profit, and margin figures are confidential and stripped from your tools. Never estimate or reveal cost, profit, or margin. You also cannot propose price changes, A/B tests, or calendar edits; politely tell the user to ask a Business Owner if they request those.''' if is_restricted else ''}
 """
 
     collected_proposals: list[dict[str, Any]] = []
     collected_charts: list[dict[str, Any]] = []
 
     def _wrap(data: Any, filters: Optional[dict] = None, range_has_data: Optional[bool] = None) -> str:
+        safe_data = _strip_financials(data) if is_restricted else data
         if db is not None and user_id is not None:
-            return json.dumps(make_envelope(data, db, user_id, filters=filters, range_has_data=range_has_data))
-        return json.dumps({"as_of": data_ctx["as_of"], "filters": filters or {}, "data": data})
+            return json.dumps(make_envelope(safe_data, db, user_id, filters=filters, range_has_data=range_has_data))
+        return json.dumps({"as_of": data_ctx["as_of"], "filters": filters or {}, "data": safe_data})
 
     @tool
     def find_product_tool(query: str = "") -> str:
@@ -467,29 +491,39 @@ Guidelines:
         detect_anomalies_tool,
         forecast_demand_tool,
         forecast_accuracy_tool,
-        simulate_price_change_tool,
-        explain_recommendation_tool,
         inventory_planner_tool,
         get_business_calendar_events_tool,
         get_ab_tests_summary_tool,
-        propose_action_tool,
         make_chart_tool,
     ]
+    if not is_restricted:
+        tools.extend([
+            simulate_price_change_tool,
+            explain_recommendation_tool,
+            propose_action_tool,
+        ])
 
     def _fallback_answer(message: str) -> dict[str, Any]:
         q = message.lower()
+        if is_restricted and any(k in q for k in ("profit", "cost", "margin")):
+            return {
+                "response": "Cost, profit, and margin metrics are restricted to Business Owners and Administrators.",
+                "proposals": [],
+                "charts": [],
+            }
         if any(k in q for k in ("sales", "revenue", "orders", "how much", "profit", "total")):
             summary_env = json.loads(get_sales_tool.invoke({"group_by": "summary"}))
             top_env = json.loads(get_sales_tool.invoke({"group_by": "product", "limit": 3}))
             s = summary_env.get("data", {})
             top_rows = top_env.get("data", {}).get("rows", [])
             top_str = ", ".join(f"{t['key']} (${t['revenue']})" for t in top_rows) if top_rows else "N/A"
+            profit_part = "" if is_restricted else f"${s.get('profit', 0)} profit (margin {s.get('margin_pct', 0)}%, "
+            closing = f"avg order value ${s.get('avg_order_value', 0)}." if is_restricted else f"avg order value ${s.get('avg_order_value', 0)})."
             text = (
                 f"Sales summary across {s.get('orders', 0)} orders: "
                 f"{s.get('units_sold', 0)} units sold, "
                 f"${s.get('revenue', 0)} total revenue, "
-                f"${s.get('profit', 0)} profit (margin {s.get('margin_pct', 0)}%, "
-                f"avg order value ${s.get('avg_order_value', 0)}). "
+                f"{profit_part}{closing} "
                 f"Top products by revenue: {top_str}."
             )
             return {"response": text, "proposals": [], "charts": []}

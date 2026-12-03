@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from core.config import EMAIL_NOTIFICATIONS_ENABLED, SMTP_HOST
 from core.database import get_db
 from core.database_models import Notification, User
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, get_workspace_id
 from core.notifications import evaluate_inventory_notifications
 
 router = APIRouter()
@@ -17,13 +17,14 @@ def list_notifications(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    query = db.query(Notification).filter(Notification.user_id == current_user.id)
+    ws_id = get_workspace_id(current_user)
+    query = db.query(Notification).filter(Notification.user_id == ws_id)
     if unread_only:
         query = query.filter(Notification.is_read == False)
     items = query.order_by(Notification.created_at.desc()).limit(limit).all()
     unread_count = (
         db.query(Notification)
-        .filter(Notification.user_id == current_user.id, Notification.is_read == False)
+        .filter(Notification.user_id == ws_id, Notification.is_read == False)
         .count()
     )
     return {
@@ -52,7 +53,7 @@ def trigger_inventory_notification_check(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    created = evaluate_inventory_notifications(current_user.id, db)
+    created = evaluate_inventory_notifications(get_workspace_id(current_user), db)
     return {"new_notifications": len(created)}
 
 
@@ -64,7 +65,7 @@ def mark_notification_read(
 ):
     notif = (
         db.query(Notification)
-        .filter(Notification.id == notification_id, Notification.user_id == current_user.id)
+        .filter(Notification.id == notification_id, Notification.user_id == get_workspace_id(current_user))
         .first()
     )
     if not notif:
@@ -81,7 +82,7 @@ def mark_all_read(
 ):
     updated = (
         db.query(Notification)
-        .filter(Notification.user_id == current_user.id, Notification.is_read == False)
+        .filter(Notification.user_id == get_workspace_id(current_user), Notification.is_read == False)
         .update({"is_read": True})
     )
     db.commit()
@@ -96,7 +97,7 @@ def delete_notification(
 ):
     notif = (
         db.query(Notification)
-        .filter(Notification.id == notification_id, Notification.user_id == current_user.id)
+        .filter(Notification.id == notification_id, Notification.user_id == get_workspace_id(current_user))
         .first()
     )
     if not notif:

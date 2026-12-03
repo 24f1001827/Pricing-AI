@@ -7,6 +7,11 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
 
   const isAuthenticated = computed(() => !!token.value)
+  const role = computed(() => user.value?.role || (user.value?.is_admin ? 'admin' : 'owner'))
+  const isAdmin = computed(() => role.value === 'admin')
+  const isOwner = computed(() => role.value === 'owner')
+  const isEmployee = computed(() => role.value === 'employee')
+  const canManage = computed(() => role.value === 'admin' || role.value === 'owner')
 
   function setToken() {
     token.value = true
@@ -28,5 +33,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, user, isAuthenticated, setToken, logout, fetchUser }
+  return { token, user, role, isAdmin, isOwner, isEmployee, canManage, isAuthenticated, setToken, logout, fetchUser }
 })

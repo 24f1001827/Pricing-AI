@@ -11,8 +11,8 @@
         <div style="display: flex; gap: 10px; flex-wrap: wrap">
           <n-button @click="loadAll">Refresh</n-button>
           <n-button @click="downloadPdf" :loading="downloadingPdf">Download PDF</n-button>
-          <n-button @click="openSendNowModal">Send Now</n-button>
-          <n-button type="primary" @click="openCreateModal">New Schedule</n-button>
+          <n-button v-if="authStore.canManage" @click="openSendNowModal">Send Now</n-button>
+          <n-button v-if="authStore.canManage" type="primary" @click="openCreateModal">New Schedule</n-button>
         </div>
       </div>
 
@@ -59,7 +59,7 @@
                     {{ preview.kpi_deltas.revenue_arrow }} vs prior
                   </p>
                 </div>
-                <div class="stat-card">
+                <div v-if="preview.kpis.profit !== null && preview.kpis.profit !== undefined" class="stat-card">
                   <p class="stat-label">Profit</p>
                   <p class="stat-value">₹{{ formatNum(preview.kpis.profit) }}</p>
                   <p v-if="preview.kpi_deltas?.profit_arrow" class="stat-delta" :class="deltaClass(preview.kpi_deltas.profit_pct)">
@@ -128,7 +128,7 @@
       </div>
 
       <!-- Report Schedules -->
-      <div class="panel" style="margin-bottom: 24px">
+      <div v-if="authStore.canManage" class="panel" style="margin-bottom: 24px">
         <div class="panel-header">
           <div>
             <h2>Configured Schedules</h2>
@@ -402,11 +402,9 @@ async function loadPreview() {
 async function loadAll() {
   error.value = null
   try {
-    await Promise.all([
-      reportsStore.fetchSchedules(),
-      reportsStore.fetchRuns(),
-      loadPreview(),
-    ])
+    const tasks = [reportsStore.fetchRuns(), loadPreview()]
+    if (authStore.canManage) tasks.push(reportsStore.fetchSchedules())
+    await Promise.all(tasks)
   } catch (e) {
     error.value = e?.response?.data?.detail || 'Failed to load reports'
   }

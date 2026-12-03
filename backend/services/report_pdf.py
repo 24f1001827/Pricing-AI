@@ -147,11 +147,14 @@ def build_pdf(report_data: dict[str, Any], period_label: str) -> bytes:
     if kpis:
         pdf.section_title("Key Metrics")
         kpi_defs = [
-            ("Revenue", _fmt_money(kpis.get("revenue", 0)), deltas.get("revenue_arrow", "–")),
-            ("Profit", _fmt_money(kpis.get("profit", 0)), deltas.get("profit_arrow", "–")),
-            ("Orders", f"{kpis.get('orders', 0):,}", deltas.get("orders_arrow", "–")),
-            ("Units Sold", f"{kpis.get('units', 0):,}", ""),
+            ("Revenue", _fmt_money(kpis.get("revenue", 0)), deltas.get("revenue_arrow", "-")),
         ]
+        if kpis.get("profit") is not None:
+            kpi_defs.append(("Profit", _fmt_money(kpis.get("profit", 0)), deltas.get("profit_arrow") or "-"))
+        kpi_defs.extend([
+            ("Orders", f"{kpis.get('orders', 0):,}", deltas.get("orders_arrow", "-")),
+            ("Units Sold", f"{kpis.get('units', 0):,}", ""),
+        ])
         col_w = [60, 55, 55]
         pdf.set_font("Helvetica", "B", 8)
         pdf.set_fill_color(*COL_GREY_BG)
@@ -189,7 +192,7 @@ def build_pdf(report_data: dict[str, Any], period_label: str) -> bytes:
                 (r.get("product_name") or r.get("product_id", "–"), 65),
                 (_fmt_money(r.get("revenue", 0)), 40),
                 (f"{r.get('units', 0):,}", 30),
-                (_fmt_money(r.get("profit", 0)), 40),
+                (_fmt_money(r["profit"]) if r.get("profit") is not None else "Restricted", 40),
             ], fill=i % 2 == 1)
         pdf.ln(4)
 
@@ -204,7 +207,7 @@ def build_pdf(report_data: dict[str, Any], period_label: str) -> bytes:
                 (r.get("product_name") or r.get("product_id", "–"), 65),
                 (_fmt_money(r.get("revenue", 0)), 40),
                 (f"{r.get('units', 0):,}", 30),
-                (_fmt_money(r.get("profit", 0)), 40),
+                (_fmt_money(r["profit"]) if r.get("profit") is not None else "Restricted", 40),
             ], fill=i % 2 == 1)
         pdf.ln(4)
 

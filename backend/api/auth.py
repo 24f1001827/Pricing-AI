@@ -49,12 +49,15 @@ def _check_rate_limit(request: Request, action: str) -> None:
 
 
 def _user_payload(user: User) -> dict:
+    role = getattr(user, "role", None) or ("admin" if user.is_admin else "owner")
     return {
         "id": user.id,
         "email": user.email,
         "name": user.name,
         "profile_picture": user.profile_picture,
-        "is_admin": user.is_admin,
+        "is_admin": role == "admin",
+        "role": role,
+        "workspace_owner_id": user.workspace_owner_id,
         "optimization_objective": user.optimization_objective or "revenue",
     }
 
@@ -62,11 +65,13 @@ def _user_payload(user: User) -> dict:
 def _set_session(response: Response, user: User) -> None:
     if not SECRET_KEY:
         raise RuntimeError("SECRET_KEY must be configured")
+    role = getattr(user, "role", None) or ("admin" if user.is_admin else "owner")
     token = jwt.encode(
         {
             "sub": str(user.id),
             "email": user.email,
-            "admin": user.is_admin,
+            "admin": role == "admin",
+            "role": role,
             "exp": datetime.utcnow() + timedelta(seconds=SESSION_SECONDS),
         },
         SECRET_KEY,
@@ -99,6 +104,7 @@ def bootstrap_admin() -> None:
                 hashed_password=password_context.hash(INITIAL_ADMIN_PASSWORD),
                 auth_provider="local",
                 is_admin=True,
+                role="admin",
             )
         )
         db.commit()
@@ -189,12 +195,17 @@ def admin_create_user(
     email = str(payload.email).lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="An account already exists for this email address.")
+    role = "admin" if payload.is_admin else payload.role
+    if role == "employee" and not payload.workspace_owner_id:
+        raise HTTPException(status_code=400, detail="workspace_owner_id is required when creating an employee")
     user = User(
         email=email,
         name=payload.name.strip(),
         hashed_password=password_context.hash(payload.password),
         auth_provider="local",
-        is_admin=payload.is_admin,
+        is_admin=(role == "admin"),
+        role=role,
+        workspace_owner_id=payload.workspace_owner_id if role == "employee" else None,
     )
     db.add(user)
     db.commit()

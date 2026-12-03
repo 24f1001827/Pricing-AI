@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from core.config import FRONTEND_URL
 from core.database import get_db
 from core.database_models import ReportRun, ReportSchedule, User
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, get_workspace_id, is_employee, require_roles
 from core.logger import get_logger
 from services.report_email import render_html, send_report_email
 from services.report_pdf import build_pdf
@@ -195,11 +195,12 @@ def send_report(
 @router.get("/schedules")
 def list_schedules(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     rows = (
         db.query(ReportSchedule)
-        .filter(ReportSchedule.user_id == current_user.id)
+        .filter(ReportSchedule.user_id == ws_id)
         .order_by(ReportSchedule.created_at.desc())
         .all()
     )
@@ -210,12 +211,13 @@ def list_schedules(
 def create_schedule(
     body: ScheduleCreateRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     recipients = _validate_recipients(body.recipients)
     sections = _validate_sections(body.sections)
     sched = ReportSchedule(
-        user_id=current_user.id,
+        user_id=ws_id,
         name=body.name.strip(),
         frequency=body.frequency,
         day_of_week=body.day_of_week,
@@ -239,11 +241,12 @@ def update_schedule(
     schedule_id: int,
     body: ScheduleUpdateRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     sched = (
         db.query(ReportSchedule)
-        .filter(ReportSchedule.id == schedule_id, ReportSchedule.user_id == current_user.id)
+        .filter(ReportSchedule.id == schedule_id, ReportSchedule.user_id == ws_id)
         .first()
     )
     if not sched:
@@ -279,11 +282,12 @@ def update_schedule(
 def delete_schedule(
     schedule_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     sched = (
         db.query(ReportSchedule)
-        .filter(ReportSchedule.id == schedule_id, ReportSchedule.user_id == current_user.id)
+        .filter(ReportSchedule.id == schedule_id, ReportSchedule.user_id == ws_id)
         .first()
     )
     if not sched:
@@ -297,18 +301,19 @@ def delete_schedule(
 def list_schedule_runs(
     schedule_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     sched = (
         db.query(ReportSchedule)
-        .filter(ReportSchedule.id == schedule_id, ReportSchedule.user_id == current_user.id)
+        .filter(ReportSchedule.id == schedule_id, ReportSchedule.user_id == ws_id)
         .first()
     )
     if not sched:
         raise HTTPException(status_code=404, detail="Report schedule not found")
     runs = (
         db.query(ReportRun)
-        .filter(ReportRun.user_id == current_user.id, ReportRun.schedule_id == schedule_id)
+        .filter(ReportRun.user_id == ws_id, ReportRun.schedule_id == schedule_id)
         .order_by(ReportRun.created_at.desc())
         .limit(50)
         .all()
@@ -321,9 +326,10 @@ def list_all_runs(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     runs = (
         db.query(ReportRun)
-        .filter(ReportRun.user_id == current_user.id)
+        .filter(ReportRun.user_id == ws_id)
         .order_by(ReportRun.created_at.desc())
         .limit(50)
         .all()
@@ -345,7 +351,14 @@ def preview_report(
         period_end = period_end or default_end
 
     section_list = _validate_sections(sections.split(",") if sections else None)
-    return build_report(current_user.id, db, period_start, period_end, section_list)
+    return build_report(
+        get_workspace_id(current_user),
+        db,
+        period_start,
+        period_end,
+        section_list,
+        hide_financials=is_employee(current_user),
+    )
 
 
 @router.get("/preview/pdf")
@@ -362,7 +375,14 @@ def download_preview_pdf(
         period_end = period_end or default_end
 
     section_list = _validate_sections(sections.split(",") if sections else None)
-    report_data = build_report(current_user.id, db, period_start, period_end, section_list)
+    report_data = build_report(
+        get_workspace_id(current_user),
+        db,
+        period_start,
+        period_end,
+        section_list,
+        hide_financials=is_employee(current_user),
+    )
     pdf_bytes = build_pdf(report_data, f"{period_start} to {period_end}")
     return Response(
         content=pdf_bytes,
@@ -375,13 +395,14 @@ def download_preview_pdf(
 def send_report_now(
     body: SendNowRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     schedule = None
     if body.schedule_id is not None:
         schedule = (
             db.query(ReportSchedule)
-            .filter(ReportSchedule.id == body.schedule_id, ReportSchedule.user_id == current_user.id)
+            .filter(ReportSchedule.id == body.schedule_id, ReportSchedule.user_id == ws_id)
             .first()
         )
         if not schedule:
@@ -404,7 +425,7 @@ def send_report_now(
     attach_pdf = schedule.attach_pdf if (schedule and body.schedule_id is not None) else body.attach_pdf
 
     run = send_report(
-        user_id=current_user.id,
+        user_id=ws_id,
         db=db,
         period_start=period_start,
         period_end=period_end,
@@ -423,9 +444,10 @@ def download_run_pdf(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     run = (
         db.query(ReportRun)
-        .filter(ReportRun.id == run_id, ReportRun.user_id == current_user.id)
+        .filter(ReportRun.id == run_id, ReportRun.user_id == ws_id)
         .first()
     )
     if not run:
@@ -437,7 +459,14 @@ def download_run_pdf(
         if sched:
             sections = sched.sections
 
-    report_data = build_report(current_user.id, db, run.period_start, run.period_end, sections)
+    report_data = build_report(
+        ws_id,
+        db,
+        run.period_start,
+        run.period_end,
+        sections,
+        hide_financials=is_employee(current_user),
+    )
     pdf_bytes = build_pdf(report_data, f"{run.period_start} to {run.period_end}")
     return Response(
         content=pdf_bytes,

@@ -11,6 +11,7 @@
       <router-link to="/inventory" class="nav-link"><n-icon><LayersOutline /></n-icon> Inventory</router-link>
       <router-link to="/ab-tests" class="nav-link"><n-icon><FlaskOutline /></n-icon> A/B Tests</router-link>
       <router-link to="/reports" class="nav-link"><n-icon><DocumentTextOutline /></n-icon> Reports</router-link>
+      <router-link v-if="authStore.canManage" to="/team" class="nav-link"><n-icon><PeopleOutline /></n-icon> Team</router-link>
     </div>
     <div class="nav-right">
       <n-popover trigger="click" placement="bottom-end" :width="360">
@@ -58,7 +59,7 @@
       <div class="user-info">
         <img v-if="authStore.user?.profile_picture" :src="authStore.user.profile_picture" class="avatar" alt="" />
         <div class="user-details">
-          <p class="user-name">{{ authStore.user?.name }}</p>
+          <p class="user-name">{{ authStore.user?.name }} <n-tag size="tiny" style="margin-left: 4px">{{ authStore.role.toUpperCase() }}</n-tag></p>
           <p class="user-email">{{ authStore.user?.email }}</p>
         </div>
       </div>
@@ -80,6 +81,7 @@ import {
   GridOutline,
   LayersOutline,
   NotificationsOutline,
+  PeopleOutline,
   ReceiptOutline,
 } from '@vicons/ionicons5'
 

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.database_models import ABTest, Order, OrderLineItem, Product, User
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, get_workspace_id, is_employee, require_roles
 from core.logger import get_logger
 from core.notifications import create_notification
 
@@ -176,26 +176,41 @@ def compute_ab_test_metrics(test: ABTest, user_id: int, db: Session) -> dict:
     }
 
 
+def _redact_ab_profit(data: dict) -> dict:
+    for key in ("variant_a", "variant_b"):
+        if isinstance(data.get(key), dict):
+            data[key].pop("total_profit", None)
+            data[key].pop("avg_daily_profit", None)
+    if isinstance(data.get("daily_series"), list):
+        for row in data["daily_series"]:
+            row.pop("profit", None)
+    return data
+
+
 @router.get("/")
 def list_ab_tests(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
     tests = (
         db.query(ABTest)
-        .filter(ABTest.user_id == current_user.id)
+        .filter(ABTest.user_id == ws_id)
         .order_by(ABTest.created_at.desc())
         .all()
     )
-    return [compute_ab_test_metrics(t, current_user.id, db) for t in tests]
+    results = [compute_ab_test_metrics(t, ws_id, db) for t in tests]
+    return [_redact_ab_profit(r) if hide else r for r in results]
 
 
 @router.post("/")
 def create_ab_test(
     payload: ABTestCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     product = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id, Product.product_id == payload.product_id)
+        .filter(Product.user_id == ws_id, Product.product_id == payload.product_id)
         .first()
     )
     if not product:
@@ -208,7 +223,7 @@ def create_ab_test(
             raise HTTPException(status_code=400, detail=f"Price ${price_val} exceeds product max_price (${product.max_price})")
 
     test = ABTest(
-        user_id=current_user.id,
+        user_id=ws_id,
         product_id=payload.product_id,
         name=payload.name.strip(),
         variant_a_price=round(payload.variant_a_price, 2),
@@ -225,7 +240,7 @@ def create_ab_test(
         product.base_price = test.variant_a_price if payload.active_variant == "A" else test.variant_b_price
     db.commit()
     db.refresh(test)
-    return compute_ab_test_metrics(test, current_user.id, db)
+    return compute_ab_test_metrics(test, ws_id, db)
 
 
 @router.get("/{test_id}")
@@ -234,10 +249,12 @@ def get_ab_test(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == current_user.id).first()
+    ws_id = get_workspace_id(current_user)
+    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == ws_id).first()
     if not test:
         raise HTTPException(status_code=404, detail="A/B test not found")
-    return compute_ab_test_metrics(test, current_user.id, db)
+    res = compute_ab_test_metrics(test, ws_id, db)
+    return _redact_ab_profit(res) if is_employee(current_user) else res
 
 
 @router.post("/{test_id}/switch-variant")
@@ -245,9 +262,10 @@ def switch_active_variant(
     test_id: int,
     payload: ABTestSwitchRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
-    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == current_user.id).first()
+    ws_id = get_workspace_id(current_user)
+    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == ws_id).first()
     if not test:
         raise HTTPException(status_code=404, detail="A/B test not found")
     if test.status != "running":
@@ -257,7 +275,7 @@ def switch_active_variant(
     if payload.apply_price_to_product:
         product = (
             db.query(Product)
-            .filter(Product.user_id == current_user.id, Product.product_id == test.product_id)
+            .filter(Product.user_id == ws_id, Product.product_id == test.product_id)
             .first()
         )
         if product:
@@ -265,7 +283,7 @@ def switch_active_variant(
 
     db.commit()
     db.refresh(test)
-    return compute_ab_test_metrics(test, current_user.id, db)
+    return compute_ab_test_metrics(test, ws_id, db)
 
 
 @router.post("/{test_id}/complete")
@@ -273,13 +291,14 @@ def complete_ab_test(
     test_id: int,
     payload: ABTestCompleteRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
-    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == current_user.id).first()
+    ws_id = get_workspace_id(current_user)
+    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == ws_id).first()
     if not test:
         raise HTTPException(status_code=404, detail="A/B test not found")
 
-    metrics = compute_ab_test_metrics(test, current_user.id, db)
+    metrics = compute_ab_test_metrics(test, ws_id, db)
     winner = payload.winner
     if not winner:
         rec = metrics["recommended_winner"]
@@ -293,16 +312,17 @@ def complete_ab_test(
     if payload.apply_winner_price and winner in ("A", "B"):
         product = (
             db.query(Product)
-            .filter(Product.user_id == current_user.id, Product.product_id == test.product_id)
+            .filter(Product.user_id == ws_id, Product.product_id == test.product_id)
             .first()
         )
         if product:
             winning_price = test.variant_a_price if winner == "A" else test.variant_b_price
             product.base_price = winning_price
 
+    owner = db.query(User).filter(User.id == ws_id).first() or current_user
     create_notification(
         db=db,
-        user=current_user,
+        user=owner,
         notif_type="ab_test_winner",
         title=f"A/B Test Completed: {test.name}",
         message=f"Winner: Variant {winner} (Lift: {metrics['lift_pct']}%, p={metrics['p_value']}).",
@@ -314,16 +334,17 @@ def complete_ab_test(
 
     db.commit()
     db.refresh(test)
-    return compute_ab_test_metrics(test, current_user.id, db)
+    return compute_ab_test_metrics(test, ws_id, db)
 
 
 @router.delete("/{test_id}")
 def delete_ab_test(
     test_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
-    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == current_user.id).first()
+    ws_id = get_workspace_id(current_user)
+    test = db.query(ABTest).filter(ABTest.id == test_id, ABTest.user_id == ws_id).first()
     if not test:
         raise HTTPException(status_code=404, detail="A/B test not found")
     db.delete(test)

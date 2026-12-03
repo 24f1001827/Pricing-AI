@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.database_models import Prediction, Product, User
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, get_workspace_id, is_employee, require_roles
 from core.logger import get_logger
 
 router = APIRouter()
@@ -66,34 +66,59 @@ class ApplyPriceRequest(BaseModel):
     price: float = Field(gt=0)
 
 
+def _serialize_product(p: Product, hide_financials: bool = False) -> dict:
+    return {
+        "id": p.id,
+        "user_id": p.user_id,
+        "product_id": p.product_id,
+        "product_name": p.product_name,
+        "category": p.category,
+        "base_price": p.base_price,
+        "cost": None if hide_financials else p.cost,
+        "min_price": p.min_price,
+        "max_price": p.max_price,
+        "stock_on_hand": p.stock_on_hand,
+        "lead_time_days": p.lead_time_days,
+        "service_level": p.service_level,
+        "holding_cost_per_unit": None if hide_financials else p.holding_cost_per_unit,
+        "reorder_cost": None if hide_financials else p.reorder_cost,
+        "created_at": p.created_at,
+        "updated_at": p.updated_at,
+    }
+
+
 @router.post("/")
 def create_product(
     product: ProductCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     existing = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id, Product.product_id == product.product_id)
+        .filter(Product.user_id == ws_id, Product.product_id == product.product_id)
         .first()
     )
     if existing:
         raise HTTPException(status_code=400, detail="Product ID already exists")
-    db_product = Product(user_id=current_user.id, **product.model_dump())
+    db_product = Product(user_id=ws_id, **product.model_dump())
     db.add(db_product)
     db.commit()
     db.refresh(db_product)
-    return db_product
+    return _serialize_product(db_product)
 
 
 @router.get("/")
 def get_products(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return (
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
+    rows = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id)
+        .filter(Product.user_id == ws_id)
         .order_by(Product.product_id.asc())
         .all()
     )
+    return [_serialize_product(p, hide_financials=hide) for p in rows]
 
 
 @router.get("/inventory-summary")
@@ -101,15 +126,17 @@ def get_inventory_summary(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
     products = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id)
+        .filter(Product.user_id == ws_id)
         .order_by(Product.product_id.asc())
         .all()
     )
     latest_pred = (
         db.query(Prediction)
-        .filter(Prediction.user_id == current_user.id)
+        .filter(Prediction.user_id == ws_id)
         .order_by(Prediction.created_at.desc())
         .first()
     )
@@ -144,7 +171,7 @@ def get_inventory_summary(
             "product_name": p.product_name,
             "category": p.category,
             "base_price": p.base_price,
-            "cost": p.cost,
+            "cost": None if hide else p.cost,
             "stock_on_hand": stock,
             "lead_time_days": lead,
             "service_level": p.service_level,
@@ -175,9 +202,12 @@ def get_inventory_summary(
 def set_objective(
     payload: OptimizationObjective,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
-    current_user.optimization_objective = payload.objective
+    ws_id = get_workspace_id(current_user)
+    owner = db.query(User).filter(User.id == ws_id).first()
+    if owner:
+        owner.optimization_objective = payload.objective
     db.commit()
     return {"objective": payload.objective}
 
@@ -187,11 +217,12 @@ def update_product(
     product_id: str,
     product: ProductUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     db_product = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id, Product.product_id == product_id)
+        .filter(Product.user_id == ws_id, Product.product_id == product_id)
         .first()
     )
     if not db_product:
@@ -205,7 +236,7 @@ def update_product(
         setattr(db_product, key, value)
     db.commit()
     db.refresh(db_product)
-    return db_product
+    return _serialize_product(db_product)
 
 
 @router.post("/{product_id}/restock")
@@ -215,9 +246,10 @@ def restock_product(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     db_product = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id, Product.product_id == product_id)
+        .filter(Product.user_id == ws_id, Product.product_id == product_id)
         .first()
     )
     if not db_product:
@@ -225,7 +257,7 @@ def restock_product(
     db_product.stock_on_hand = (db_product.stock_on_hand or 0) + payload.quantity
     db.commit()
     db.refresh(db_product)
-    return db_product
+    return _serialize_product(db_product, hide_financials=is_employee(current_user))
 
 
 @router.post("/{product_id}/apply-price")
@@ -233,11 +265,12 @@ def apply_recommended_price(
     product_id: str,
     payload: ApplyPriceRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     db_product = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id, Product.product_id == product_id)
+        .filter(Product.user_id == ws_id, Product.product_id == product_id)
         .first()
     )
     if not db_product:
@@ -249,18 +282,19 @@ def apply_recommended_price(
     db_product.base_price = round(payload.price, 2)
     db.commit()
     db.refresh(db_product)
-    return db_product
+    return _serialize_product(db_product)
 
 
 @router.delete("/{product_id}")
 def delete_product(
     product_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     db_product = (
         db.query(Product)
-        .filter(Product.user_id == current_user.id, Product.product_id == product_id)
+        .filter(Product.user_id == ws_id, Product.product_id == product_id)
         .first()
     )
     if not db_product:

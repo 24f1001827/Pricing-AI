@@ -10,7 +10,7 @@
         </div>
         <div style="display: flex; gap: 10px">
           <n-button @click="loadData">Refresh</n-button>
-          <n-button type="primary" @click="openCreateModal">New Price Test</n-button>
+          <n-button v-if="authStore.canManage" type="primary" @click="openCreateModal">New Price Test</n-button>
         </div>
       </div>
 
@@ -66,7 +66,7 @@
                   <span v-if="test.end_date"> · Ended: {{ test.end_date }}</span>
                 </p>
               </div>
-              <div class="test-actions">
+              <div v-if="authStore.canManage" class="test-actions">
                 <n-button
                   v-if="test.status === 'running'"
                   size="small"
@@ -185,6 +185,7 @@
 import { computed, onMounted, ref } from 'vue'
 import AppNav from '@/components/AppNav.vue'
 import { useABTestsStore } from '@/stores/abTests'
+import { useAuthStore } from '@/stores/auth'
 import { useProductsStore } from '@/stores/products'
 import {
   NAlert,
@@ -201,6 +202,7 @@ import {
 } from 'naive-ui'
 
 const abStore = useABTestsStore()
+const authStore = useAuthStore()
 const productsStore = useProductsStore()
 
 const showModal = ref(false)

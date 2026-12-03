@@ -12,6 +12,7 @@ from api.orders import router as orders_router
 from api.predictions import router as predictions_router
 from api.products import router as products_router
 from api.reports import router as reports_router
+from api.team import router as team_router
 from api.training import recover_stale_jobs, router as training_router
 from core.config import ALLOWED_ORIGINS, RUN_SCHEDULER, validate_runtime_config
 from core.database import ensure_schema, get_db
@@ -51,6 +52,7 @@ app.include_router(orders_router, prefix="/orders", tags=["orders"])
 app.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
 app.include_router(ab_tests_router, prefix="/ab-tests", tags=["ab-tests"])
 app.include_router(reports_router, prefix="/reports", tags=["reports"])
+app.include_router(team_router, prefix="/team", tags=["team"])
 
 
 @app.get("/health")

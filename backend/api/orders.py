@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.database_models import BusinessCalendar, Order, OrderLineItem, Product, User
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, get_workspace_id, is_employee, require_roles
 from core.logger import get_logger
 
 router = APIRouter()
@@ -57,9 +57,10 @@ def create_order(
     if not order.line_items:
         raise HTTPException(status_code=400, detail="Order must have at least one item")
 
+    ws_id = get_workspace_id(current_user)
     product_map = {
         p.product_id: p
-        for p in db.query(Product).filter(Product.user_id == current_user.id).all()
+        for p in db.query(Product).filter(Product.user_id == ws_id).all()
     }
 
     for item in order.line_items:
@@ -84,7 +85,7 @@ def create_order(
     total_profit = total_revenue - total_cost
 
     db_order = Order(
-        user_id=current_user.id,
+        user_id=ws_id,
         order_id=order_id,
         customer_name=order.customer_name,
         customer_email=order.customer_email,
@@ -110,7 +111,7 @@ def create_order(
         db.add(
             OrderLineItem(
                 order_id=order_id,
-                user_id=current_user.id,
+                user_id=ws_id,
                 product_id=item.product_id,
                 quantity=item.quantity,
                 unit_price=item.unit_price,
@@ -123,9 +124,13 @@ def create_order(
     db.refresh(db_order)
     from core.notifications import evaluate_inventory_notifications
 
-    evaluate_inventory_notifications(current_user.id, db)
-    logger.info(f"Order {order_id} created for user {current_user.id}")
-    return {"order_id": order_id, "total_revenue": round(total_revenue, 2), "total_profit": round(total_profit, 2)}
+    evaluate_inventory_notifications(ws_id, db)
+    logger.info(f"Order {order_id} created for workspace {ws_id}")
+    return {
+        "order_id": order_id,
+        "total_revenue": round(total_revenue, 2),
+        "total_profit": None if is_employee(current_user) else round(total_profit, 2),
+    }
 
 
 @router.get("/")
@@ -135,9 +140,11 @@ def get_orders(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
     orders = (
         db.query(Order)
-        .filter(Order.user_id == current_user.id)
+        .filter(Order.user_id == ws_id)
         .order_by(Order.order_time.desc())
         .offset(offset)
         .limit(limit)
@@ -149,7 +156,7 @@ def get_orders(
     order_ids = [o.order_id for o in orders]
     all_items = (
         db.query(OrderLineItem)
-        .filter(OrderLineItem.user_id == current_user.id, OrderLineItem.order_id.in_(order_ids))
+        .filter(OrderLineItem.user_id == ws_id, OrderLineItem.order_id.in_(order_ids))
         .all()
     )
     items_by_order: dict[str, list] = defaultdict(list)
@@ -170,8 +177,8 @@ def get_orders(
             "channel": o.channel,
             "is_promotion": o.is_promotion,
             "total_revenue": o.total_revenue,
-            "total_cost": o.total_cost,
-            "total_profit": o.total_profit,
+            "total_cost": None if hide else o.total_cost,
+            "total_profit": None if hide else o.total_profit,
             "items": items_by_order.get(o.order_id, []),
         }
         for o in orders
@@ -183,6 +190,8 @@ def get_summary(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
     agg = (
         db.query(
             func.count(Order.id),
@@ -192,19 +201,19 @@ def get_summary(
             func.min(Order.date),
             func.max(Order.date),
         )
-        .filter(Order.user_id == current_user.id)
+        .filter(Order.user_id == ws_id)
         .one()
     )
     total_orders, total_revenue, total_profit, unique_customers, start_date, end_date = agg
     line_item_count = (
         db.query(func.count(OrderLineItem.id))
-        .filter(OrderLineItem.user_id == current_user.id)
+        .filter(OrderLineItem.user_id == ws_id)
         .scalar()
         or 0
     )
     product_rows = (
         db.query(Product.product_id)
-        .filter(Product.user_id == current_user.id)
+        .filter(Product.user_id == ws_id)
         .all()
     )
     products = [r[0] for r in product_rows]
@@ -214,7 +223,7 @@ def get_summary(
             "total_orders": 0,
             "total_line_items": 0,
             "total_revenue": 0.0,
-            "total_profit": 0.0,
+            "total_profit": None if hide else 0.0,
             "unique_customers": 0,
             "date_range": None,
             "products": products,
@@ -224,7 +233,7 @@ def get_summary(
         "total_orders": int(total_orders),
         "total_line_items": int(line_item_count),
         "total_revenue": round(float(total_revenue), 2),
-        "total_profit": round(float(total_profit), 2),
+        "total_profit": None if hide else round(float(total_profit), 2),
         "unique_customers": int(unique_customers or 0),
         "date_range": {"start": start_date, "end": end_date},
         "products": products,
@@ -237,6 +246,8 @@ def get_aggregated(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
     daily_rows = (
         db.query(
             Order.date.label("date"),
@@ -244,7 +255,7 @@ def get_aggregated(
             func.coalesce(func.sum(Order.total_revenue), 0.0).label("revenue"),
             func.coalesce(func.sum(Order.total_profit), 0.0).label("profit"),
         )
-        .filter(Order.user_id == current_user.id)
+        .filter(Order.user_id == ws_id)
         .group_by(Order.date)
         .order_by(Order.date.asc())
         .all()
@@ -258,7 +269,7 @@ def get_aggregated(
                 "period": r.date,
                 "orders": int(r.orders),
                 "revenue": round(float(r.revenue), 2),
-                "profit": round(float(r.profit), 2),
+                "profit": None if hide else round(float(r.profit), 2),
             }
             for r in daily_rows
         ]
@@ -288,7 +299,7 @@ def get_aggregated(
             "period": row["period"],
             "orders": int(row["orders"]),
             "revenue": round(float(row["revenue"]), 2),
-            "profit": round(float(row["profit"]), 2),
+            "profit": None if hide else round(float(row["profit"]), 2),
         }
         for row in grouped.to_dict("records")
     ]
@@ -299,6 +310,8 @@ def get_by_product(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
     rows = (
         db.query(
             OrderLineItem.product_id,
@@ -311,7 +324,7 @@ def get_by_product(
             func.coalesce(func.avg(OrderLineItem.unit_price), 0.0).label("avg_price"),
             func.count(OrderLineItem.id).label("orders"),
         )
-        .filter(OrderLineItem.user_id == current_user.id)
+        .filter(OrderLineItem.user_id == ws_id)
         .group_by(OrderLineItem.product_id)
         .all()
     )
@@ -320,7 +333,7 @@ def get_by_product(
             "product_id": r.product_id,
             "total_quantity": int(r.total_quantity),
             "total_revenue": round(float(r.total_revenue), 2),
-            "total_profit": round(float(r.total_profit), 2),
+            "total_profit": None if hide else round(float(r.total_profit), 2),
             "avg_price": round(float(r.avg_price), 2),
             "orders": int(r.orders),
         }
@@ -333,6 +346,8 @@ def get_customers(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
+    hide = is_employee(current_user)
     rows = (
         db.query(
             Order.customer_email,
@@ -343,7 +358,7 @@ def get_customers(
             func.min(Order.date).label("first_order"),
             func.max(Order.date).label("last_order"),
         )
-        .filter(Order.user_id == current_user.id, Order.customer_email.isnot(None))
+        .filter(Order.user_id == ws_id, Order.customer_email.isnot(None))
         .group_by(Order.customer_email)
         .order_by(func.sum(Order.total_revenue).desc())
         .all()
@@ -354,7 +369,7 @@ def get_customers(
             "customer_name": r.customer_name,
             "total_orders": int(r.total_orders),
             "total_spent": round(float(r.total_spent), 2),
-            "total_profit": round(float(r.total_profit), 2),
+            "total_profit": None if hide else round(float(r.total_profit), 2),
             "first_order": r.first_order,
             "last_order": r.last_order,
         }
@@ -401,9 +416,10 @@ async def import_orders(
     if missing:
         raise HTTPException(status_code=400, detail=f"Missing columns: {sorted(missing)}")
 
+    ws_id = get_workspace_id(current_user)
     product_map = {
         p.product_id: p
-        for p in db.query(Product).filter(Product.user_id == current_user.id).all()
+        for p in db.query(Product).filter(Product.user_id == ws_id).all()
     }
 
     if "order_time" in df.columns and "customer_email" in df.columns:
@@ -478,7 +494,7 @@ async def import_orders(
             line_items.append(
                 OrderLineItem(
                     order_id=order_id,
-                    user_id=current_user.id,
+                    user_id=ws_id,
                     product_id=pid,
                     quantity=qty,
                     unit_price=price,
@@ -492,7 +508,7 @@ async def import_orders(
 
         db.add(
             Order(
-                user_id=current_user.id,
+                user_id=ws_id,
                 order_id=order_id,
                 customer_name=customer_name,
                 customer_email=customer_email,
@@ -511,7 +527,7 @@ async def import_orders(
     db.commit()
     from core.notifications import evaluate_inventory_notifications
 
-    evaluate_inventory_notifications(current_user.id, db)
+    evaluate_inventory_notifications(ws_id, db)
     return {"orders_created": orders_created, "errors": errors or None}
 
 
@@ -527,11 +543,12 @@ class CalendarEntry(BaseModel):
 def set_calendar(
     entry: CalendarEntry,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     existing = (
         db.query(BusinessCalendar)
-        .filter(BusinessCalendar.user_id == current_user.id, BusinessCalendar.date == entry.date)
+        .filter(BusinessCalendar.user_id == ws_id, BusinessCalendar.date == entry.date)
         .first()
     )
     if existing:
@@ -540,7 +557,7 @@ def set_calendar(
         db.commit()
         db.refresh(existing)
         return existing
-    cal = BusinessCalendar(user_id=current_user.id, **entry.model_dump())
+    cal = BusinessCalendar(user_id=ws_id, **entry.model_dump())
     db.add(cal)
     db.commit()
     db.refresh(cal)
@@ -549,9 +566,10 @@ def set_calendar(
 
 @router.get("/calendar")
 def get_calendar(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    ws_id = get_workspace_id(current_user)
     return (
         db.query(BusinessCalendar)
-        .filter(BusinessCalendar.user_id == current_user.id)
+        .filter(BusinessCalendar.user_id == ws_id)
         .order_by(BusinessCalendar.date.desc())
         .all()
     )
@@ -561,11 +579,12 @@ def get_calendar(db: Session = Depends(get_db), current_user: User = Depends(get
 def delete_calendar_entry(
     entry_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     row = (
         db.query(BusinessCalendar)
-        .filter(BusinessCalendar.id == entry_id, BusinessCalendar.user_id == current_user.id)
+        .filter(BusinessCalendar.id == entry_id, BusinessCalendar.user_id == ws_id)
         .first()
     )
     if not row:
@@ -579,11 +598,12 @@ def delete_calendar_entry(
 def delete_order(
     order_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
+    ws_id = get_workspace_id(current_user)
     order = (
         db.query(Order)
-        .filter(Order.order_id == order_id, Order.user_id == current_user.id)
+        .filter(Order.order_id == order_id, Order.user_id == ws_id)
         .first()
     )
     if not order:

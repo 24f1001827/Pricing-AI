@@ -75,6 +75,11 @@ def ensure_schema(bind_target=None) -> None:
             user_cols = {c["name"] for c in inspector.get_columns("users")}
             if "is_admin" not in user_cols:
                 conn.execute(text(f"ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT {bool_false}"))
+            if "role" not in user_cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR NOT NULL DEFAULT 'owner'"))
+                conn.execute(text("UPDATE users SET role = 'admin' WHERE is_admin = TRUE"))
+            if "workspace_owner_id" not in user_cols:
+                conn.execute(text("ALTER TABLE users ADD COLUMN workspace_owner_id INTEGER"))
 
     if isinstance(target, Connection):
         _apply_alter(target)

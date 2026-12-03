@@ -7,11 +7,11 @@
           <h1>Product Catalog</h1>
           <p class="subtitle">Manage prices, guardrails, and inventory parameters</p>
         </div>
-        <n-button type="primary" @click="openNew">+ Add Product</n-button>
+        <n-button v-if="authStore.canManage" type="primary" @click="openNew">+ Add Product</n-button>
       </div>
 
       <!-- Optimization objective -->
-      <div class="card" style="margin-bottom: 20px">
+      <div v-if="authStore.canManage" class="card" style="margin-bottom: 20px">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px">
           <div>
             <p style="font-size: 14px; font-weight: 600; margin: 0 0 4px">Optimization Objective</p>
@@ -89,7 +89,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, h } from 'vue'
+import { computed, ref, onMounted, h } from 'vue'
 import { useProductsStore } from '@/stores/products'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -134,7 +134,7 @@ const blankForm = () => ({
 
 const form = ref(blankForm())
 
-const columns = [
+const allColumns = [
   {
     title: 'Product ID',
     key: 'product_id',
@@ -167,6 +167,12 @@ const columns = [
     ]),
   },
 ]
+
+const columns = computed(() =>
+  authStore.isEmployee
+    ? allColumns.filter((c) => !['cost', 'margin', 'actions'].includes(c.key))
+    : allColumns
+)
 
 onMounted(async () => {
   products.value = await productsStore.fetchProducts()

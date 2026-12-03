@@ -25,7 +25,7 @@ from core.database_models import (
     User,
     WorkspaceHealth,
 )
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, get_workspace_id, require_roles
 from core.logger import get_logger
 from ml.optimizer import compute_and_store_predictions
 from ml.profiler import aggregate_daily_sku_demand, profile_dataset
@@ -218,12 +218,14 @@ def check_retrain_triggers(user_id: int, db: Session, persist: bool = True) -> d
 async def start_training(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("owner", "admin")),
 ):
     from core.job_queue import enqueue_training_job
 
+    ws_id = get_workspace_id(current_user)
+    owner = db.query(User).filter(User.id == ws_id).first()
     recover_stale_jobs(db)
-    record_count = db.query(OrderLineItem).filter(OrderLineItem.user_id == current_user.id).count()
+    record_count = db.query(OrderLineItem).filter(OrderLineItem.user_id == ws_id).count()
     if record_count < MIN_RECORDS_TO_TRAIN:
         raise HTTPException(
             status_code=400,
@@ -233,7 +235,7 @@ async def start_training(
     active_job = (
         db.query(TrainingJob)
         .filter(
-            TrainingJob.user_id == current_user.id,
+            TrainingJob.user_id == ws_id,
             TrainingJob.status.in_(["pending", "training"]),
         )
         .first()
@@ -243,7 +245,7 @@ async def start_training(
 
     unique_id = str(uuid.uuid4())
     job = TrainingJob(
-        user_id=current_user.id,
+        user_id=ws_id,
         unique_id=unique_id,
         status="pending",
         trigger="manual",
@@ -253,9 +255,9 @@ async def start_training(
     db.commit()
 
     queue_info = enqueue_training_job(
-        user_id=current_user.id,
+        user_id=ws_id,
         unique_id=unique_id,
-        optimization_objective=current_user.optimization_objective or "revenue",
+        optimization_objective=(owner.optimization_objective if owner else current_user.optimization_objective) or "revenue",
         background_tasks=background_tasks,
     )
     return {"message": "Training started", "unique_id": unique_id, "queue": queue_info}
@@ -274,10 +276,11 @@ def get_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     recover_stale_jobs(db)
     job = (
         db.query(TrainingJob)
-        .filter(TrainingJob.unique_id == unique_id, TrainingJob.user_id == current_user.id)
+        .filter(TrainingJob.unique_id == unique_id, TrainingJob.user_id == ws_id)
         .first()
     )
     if not job:
@@ -294,9 +297,10 @@ def get_status(
 
 @router.get("/history")
 def get_history(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    ws_id = get_workspace_id(current_user)
     return (
         db.query(TrainingJob)
-        .filter(TrainingJob.user_id == current_user.id)
+        .filter(TrainingJob.user_id == ws_id)
         .order_by(TrainingJob.created_at.desc())
         .all()
     )
@@ -304,9 +308,10 @@ def get_history(db: Session = Depends(get_db), current_user: User = Depends(get_
 
 @router.get("/evaluations")
 def get_evaluations(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    ws_id = get_workspace_id(current_user)
     return (
         db.query(DailyEvaluation)
-        .filter(DailyEvaluation.user_id == current_user.id)
+        .filter(DailyEvaluation.user_id == ws_id)
         .order_by(DailyEvaluation.date.desc())
         .limit(30)
         .all()
@@ -319,8 +324,9 @@ def should_retrain(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     if not refresh:
-        cached = db.query(WorkspaceHealth).filter(WorkspaceHealth.user_id == current_user.id).first()
+        cached = db.query(WorkspaceHealth).filter(WorkspaceHealth.user_id == ws_id).first()
         if cached and cached.checked_at and (datetime.utcnow() - cached.checked_at) < timedelta(hours=6):
             return {
                 "should_retrain": cached.should_retrain,
@@ -328,7 +334,7 @@ def should_retrain(
                 "details": cached.details or {},
                 "checked_at": cached.checked_at,
             }
-    return check_retrain_triggers(current_user.id, db, persist=True)
+    return check_retrain_triggers(ws_id, db, persist=True)
 
 
 def run_pipeline(user_id: int, unique_id: str, optimization_objective: str = "revenue"):

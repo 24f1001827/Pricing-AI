@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from agents.chat_agent import create_chat_agent
 from core.database import get_db
 from core.database_models import ABTest, BusinessCalendar, Prediction, Product, TrainingJob, User
-from core.dependencies import get_current_user
+from core.dependencies import get_current_user, get_user_role, get_workspace_id, is_employee, require_roles
 from core.logger import get_logger
 from models.schemas import ChatRequest
 
@@ -20,15 +20,21 @@ class ConfirmProposalRequest(BaseModel):
     params: Dict[str, Any]
 
 
-def _prediction_payload(prediction: Prediction) -> dict:
+def _prediction_payload(prediction: Prediction, hide_financials: bool = False) -> dict:
     """Keep the list and job-specific prediction responses consistent."""
+    product_results = prediction.product_results or []
+    if hide_financials:
+        product_results = [
+            {k: v for k, v in pr.items() if k not in ("cost", "expected_profit", "profit", "margin_pct")}
+            for pr in product_results
+        ]
     return {
         "training_job_id": prediction.training_job_id,
         "optimal_price": prediction.optimal_price,
         "predicted_demand": prediction.predicted_demand,
         "expected_revenue": prediction.expected_revenue,
         "price_demand_curve": prediction.price_demand_curve,
-        "product_results": prediction.product_results or [],
+        "product_results": product_results,
         "demand_forecast": prediction.demand_forecast or {},
         "inventory_recommendations": prediction.inventory_recommendations or [],
         "model_summary": prediction.model_summary or {},
@@ -42,15 +48,16 @@ def get_latest_predictions(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     prediction = (
         db.query(Prediction)
-        .filter(Prediction.user_id == current_user.id)
+        .filter(Prediction.user_id == ws_id)
         .order_by(Prediction.created_at.desc())
         .first()
     )
     if not prediction:
         raise HTTPException(status_code=404, detail="No predictions found. Train a model first.")
-    return _prediction_payload(prediction)
+    return _prediction_payload(prediction, hide_financials=is_employee(current_user))
 
 
 @router.get("/{training_job_id}")
@@ -59,17 +66,84 @@ def get_predictions(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     prediction = (
         db.query(Prediction)
         .filter(
             Prediction.training_job_id == training_job_id,
-            Prediction.user_id == current_user.id,
+            Prediction.user_id == ws_id,
         )
         .first()
     )
     if not prediction:
         raise HTTPException(status_code=404, detail="Predictions not found")
-    return _prediction_payload(prediction)
+    return _prediction_payload(prediction, hide_financials=is_employee(current_user))
+
+
+@router.post("/chat/confirm-action")
+def confirm_chat_action(
+    payload: ConfirmProposalRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("owner", "admin")),
+):
+    ws_id = get_workspace_id(current_user)
+    params = payload.params
+    if payload.action_type == "apply_price":
+        product_id = params.get("product_id")
+        price = float(params.get("price", 0))
+        if not product_id or price <= 0:
+            raise HTTPException(status_code=400, detail="product_id and positive price are required")
+        product = (
+            db.query(Product)
+            .filter(Product.user_id == ws_id, Product.product_id == product_id)
+            .first()
+        )
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found")
+        if product.min_price is not None and price < product.min_price:
+            raise HTTPException(status_code=400, detail="Price is below min_price guardrail")
+        if product.max_price is not None and price > product.max_price:
+            raise HTTPException(status_code=400, detail="Price exceeds max_price guardrail")
+        product.base_price = round(price, 2)
+        db.commit()
+        return {"status": "applied", "message": f"Updated {product_id} base price to ${product.base_price}"}
+
+    if payload.action_type == "create_ab_test":
+        from api.ab_tests import ABTestCreate, create_ab_test
+
+        req = ABTestCreate(**params)
+        created = create_ab_test(req, db=db, current_user=current_user)
+        return {"status": "created", "message": f"Started A/B test '{created['name']}'", "ab_test": created}
+
+    if payload.action_type == "add_calendar_event":
+        date_str = str(params.get("date", "")).strip()
+        if not date_str:
+            raise HTTPException(status_code=400, detail="date is required")
+        existing = (
+            db.query(BusinessCalendar)
+            .filter(BusinessCalendar.user_id == ws_id, BusinessCalendar.date == date_str)
+            .first()
+        )
+        if existing:
+            existing.is_closed = bool(params.get("is_closed", existing.is_closed))
+            existing.is_holiday = bool(params.get("is_holiday", existing.is_holiday))
+            existing.is_festival = bool(params.get("is_festival", existing.is_festival))
+            existing.note = params.get("note", existing.note)
+        else:
+            db.add(
+                BusinessCalendar(
+                    user_id=ws_id,
+                    date=date_str,
+                    is_closed=bool(params.get("is_closed", False)),
+                    is_holiday=bool(params.get("is_holiday", False)),
+                    is_festival=bool(params.get("is_festival", False)),
+                    note=params.get("note"),
+                )
+            )
+        db.commit()
+        return {"status": "saved", "message": f"Saved calendar event for {date_str}"}
+
+    raise HTTPException(status_code=400, detail="Unsupported action")
 
 
 @router.post("/chat/{training_job_id}")
@@ -79,11 +153,12 @@ def chat(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    ws_id = get_workspace_id(current_user)
     prediction = (
         db.query(Prediction)
         .filter(
             Prediction.training_job_id == training_job_id,
-            Prediction.user_id == current_user.id,
+            Prediction.user_id == ws_id,
         )
         .first()
     )
@@ -132,8 +207,9 @@ def chat(
             "date_column": "date",
         },
         price_demand_curve=prediction.price_demand_curve or [],
-        user_id=current_user.id,
+        user_id=ws_id,
         db=db,
+        user_role=get_user_role(current_user),
     )
 
     history = [msg.model_dump() for msg in request.history]
@@ -141,68 +217,3 @@ def chat(
     if isinstance(result, dict):
         return result
     return {"response": result, "proposals": [], "charts": []}
-
-
-@router.post("/chat/confirm-action")
-def confirm_chat_action(
-    payload: ConfirmProposalRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    params = payload.params
-    if payload.action_type == "apply_price":
-        product_id = params.get("product_id")
-        price = float(params.get("price", 0))
-        if not product_id or price <= 0:
-            raise HTTPException(status_code=400, detail="product_id and positive price are required")
-        product = (
-            db.query(Product)
-            .filter(Product.user_id == current_user.id, Product.product_id == product_id)
-            .first()
-        )
-        if not product:
-            raise HTTPException(status_code=404, detail="Product not found")
-        if product.min_price is not None and price < product.min_price:
-            raise HTTPException(status_code=400, detail="Price is below min_price guardrail")
-        if product.max_price is not None and price > product.max_price:
-            raise HTTPException(status_code=400, detail="Price exceeds max_price guardrail")
-        product.base_price = round(price, 2)
-        db.commit()
-        return {"status": "applied", "message": f"Updated {product_id} base price to ${product.base_price}"}
-
-    if payload.action_type == "create_ab_test":
-        from api.ab_tests import ABTestCreate, create_ab_test
-
-        req = ABTestCreate(**params)
-        created = create_ab_test(req, db=db, current_user=current_user)
-        return {"status": "created", "message": f"Started A/B test '{created['name']}'", "ab_test": created}
-
-    if payload.action_type == "add_calendar_event":
-        date_str = str(params.get("date", "")).strip()
-        if not date_str:
-            raise HTTPException(status_code=400, detail="date is required")
-        existing = (
-            db.query(BusinessCalendar)
-            .filter(BusinessCalendar.user_id == current_user.id, BusinessCalendar.date == date_str)
-            .first()
-        )
-        if existing:
-            existing.is_closed = bool(params.get("is_closed", existing.is_closed))
-            existing.is_holiday = bool(params.get("is_holiday", existing.is_holiday))
-            existing.is_festival = bool(params.get("is_festival", existing.is_festival))
-            existing.note = params.get("note", existing.note)
-        else:
-            db.add(
-                BusinessCalendar(
-                    user_id=current_user.id,
-                    date=date_str,
-                    is_closed=bool(params.get("is_closed", False)),
-                    is_holiday=bool(params.get("is_holiday", False)),
-                    is_festival=bool(params.get("is_festival", False)),
-                    note=params.get("note"),
-                )
-            )
-        db.commit()
-        return {"status": "saved", "message": f"Saved calendar event for {date_str}"}
-
-    raise HTTPException(status_code=400, detail="Unsupported action")

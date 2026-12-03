@@ -48,3 +48,9 @@ class RegisterRequest(LoginRequest):
 
 class AdminCreateUserRequest(RegisterRequest):
     is_admin: bool = False
+    role: Literal["admin", "owner", "employee"] = "owner"
+    workspace_owner_id: Optional[int] = None
+
+
+class TeamCreateEmployeeRequest(RegisterRequest):
+    pass
