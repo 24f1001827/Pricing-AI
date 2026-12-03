@@ -1,53 +1,104 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+/* ==========================================================================
+   Pricing Intelligence — Design System (Editorial Precision SaaS)
+   ========================================================================== */
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
 :root {
-  --bg: #f7f9f8;
-  --primary: #146c53;
-  --primary-dark: #0e523f;
-  --primary-light: #e8f5ef;
-  --primary-ring: rgba(20, 108, 83, 0.14);
-  --success: #146c53;
-  --warning: #b7791f;
-  --danger: #c2414c;
+  /* Surfaces */
+  --bg-canvas: #fafaf9;
+  --bg-subtle: #f3f4f2;
+  --bg-hover: #eceee9;
   --surface: #ffffff;
-  --surface-2: #f2f5f3;
-  --border: rgba(15, 31, 26, 0.08);
-  --border-strong: rgba(15, 31, 26, 0.16);
-  --text-primary: #0f1f1a;
-  --text-secondary: #4a5d56;
-  --text-muted: #73867f;
-  --shadow-xs: 0 1px 2px rgba(15, 31, 26, 0.04);
-  --shadow-sm: 0 1px 3px rgba(15, 31, 26, 0.04), 0 4px 12px rgba(15, 31, 26, 0.03);
-  --shadow-md: 0 12px 32px rgba(15, 31, 26, 0.07);
-  --shadow-lg: 0 24px 60px rgba(15, 31, 26, 0.09);
-  --radius-sm: 9px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+  --surface-raised: #ffffff;
+
+  /* Typography & Ink */
+  --ink: #0c110f;
+  --ink-2: #3b4440;
+  --ink-3: #68736e;
+  --ink-4: #96a19c;
+
+  /* Hairlines & Borders */
+  --hairline: rgba(12, 17, 15, 0.08);
+  --hairline-strong: rgba(12, 17, 15, 0.15);
+
+  /* Brand Accent (Deep Forest Emerald) */
+  --brand: #0d6e52;
+  --brand-hover: #09543e;
+  --brand-soft: #eaf5f0;
+  --brand-border: rgba(13, 110, 82, 0.22);
+  --brand-ring: rgba(13, 110, 82, 0.14);
+
+  /* Semantic Status */
+  --pos: #0d6e52;
+  --pos-soft: #eaf5f0;
+  --warn: #b45309;
+  --warn-soft: #fef7ec;
+  --warn-border: rgba(180, 83, 9, 0.22);
+  --danger: #be123c;
+  --danger-soft: #fff1f2;
+  --danger-border: rgba(190, 18, 60, 0.22);
+  --info: #1d4ed8;
+  --info-soft: #eff6ff;
+
+  /* Legacy aliases for Naive UI & sub-elements */
+  --bg: var(--bg-canvas);
+  --primary: var(--brand);
+  --primary-dark: var(--brand-hover);
+  --primary-light: var(--brand-soft);
+  --primary-ring: var(--brand-ring);
+  --surface-2: var(--bg-subtle);
+  --border: var(--hairline);
+  --border-strong: var(--hairline-strong);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(12, 17, 15, 0.03);
+  --shadow-sm: 0 1px 2px rgba(12, 17, 15, 0.04), 0 4px 12px rgba(12, 17, 15, 0.025);
+  --shadow-md: 0 12px 32px -4px rgba(12, 17, 15, 0.07), 0 2px 6px rgba(12, 17, 15, 0.03);
+  --shadow-lg: 0 24px 64px -8px rgba(12, 17, 15, 0.10), 0 4px 12px rgba(12, 17, 15, 0.04);
+
+  /* Radii & Fonts */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: var(--text-primary);
-  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg-canvas);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
-h1, h2, h3 {
+h1, h2, h3, h4 {
   font-family: var(--font-display);
+  color: var(--ink);
+  letter-spacing: -0.025em;
 }
 
 a {
-  color: var(--primary);
+  color: var(--brand);
   text-decoration: none;
 }
 
@@ -56,64 +107,123 @@ button {
 }
 
 ::selection {
-  background: #c8eadc;
-  color: #0f1f1a;
+  background: #cceadd;
+  color: var(--ink);
 }
 
-.pi-grid-bg {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(ellipse 900px 480px at 50% -100px, rgba(20, 108, 83, 0.08), transparent 70%),
-    radial-gradient(#d7e1dc 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-}
-
+/* Shared Utilities */
 .pi-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Unified Workspace App Shell (Sidebar + Content) */
-.page {
-  display: flex;
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-.content {
-  flex: 1;
-  min-width: 0;
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 32px 40px 64px !important;
-}
-
-.page-header h1 {
-  font-size: 26px !important;
-  font-weight: 800 !important;
-  letter-spacing: -0.03em;
-  color: var(--text-primary);
-}
-
-.panel,
-.card,
-.stat-card,
-.test-card,
-.empty-card {
-  box-shadow: var(--shadow-sm);
-  border-color: var(--border) !important;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.stat-value {
+.pi-tabular {
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 960px) {
-  .page {
-    flex-direction: column;
-  }
-  .content {
-    padding: 20px 18px 48px !important;
-  }
+.pi-sku-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* Surface Cards */
+.pi-surface {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.pi-surface-pad {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 22px 24px;
+}
+
+.pi-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.pi-section-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0;
+}
+
+.pi-section-sub {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin: 2px 0 0;
+}
+
+/* Subtle Architectural Backdrop (Shared Pre- and Post-Login) */
+.pi-backdrop {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 960px 440px at 50% -120px, rgba(13, 110, 82, 0.065), transparent 70%),
+    linear-gradient(to right, rgba(12, 17, 15, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(12, 17, 15, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Banner Callouts */
+.pi-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.pi-banner.warn {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: #78350f;
+}
+
+.pi-banner.info {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--brand-hover);
+}
+
+.pi-banner.danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: #881337;
+}
+
+/* Naive UI Table Refinement */
+.n-data-table .n-data-table-th {
+  font-size: 11px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px 14px !important;
+}
+
+.n-data-table .n-data-table-td {
+  padding: 12px 14px !important;
+  font-size: 13px;
 }

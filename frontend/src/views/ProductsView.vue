@@ -1,61 +1,70 @@
 <template>
-  <div class="page">
-    <AppNav />
-    <div class="content">
-      <div class="page-header">
-        <div>
-          <h1>Product Catalog</h1>
-          <p class="subtitle">Manage prices, min/max price limits, and stock settings</p>
-        </div>
-        <n-button v-if="authStore.canManage" type="primary" @click="openNew">+ Add Product</n-button>
-      </div>
+  <AppShell
+    section="Catalog"
+    title="Product Catalog"
+    subtitle="Manage base prices, minimum and maximum price limits, stock levels, and supplier lead times."
+  >
+    <template #actions>
+      <n-input
+        v-model:value="search"
+        placeholder="Search SKU or name…"
+        clearable
+        style="width: 220px"
+      />
+      <n-button v-if="authStore.canManage" type="primary" @click="openNew">
+        + Add Product
+      </n-button>
+    </template>
 
-      <!-- Optimization objective -->
-      <div v-if="authStore.canManage" class="card" style="margin-bottom: 20px">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px">
-          <div>
-            <p style="font-size: 14px; font-weight: 600; margin: 0 0 4px">Optimization Objective</p>
-            <p style="font-size: 12px; color: var(--text-muted); margin: 0">What should the pricing engine optimize for?</p>
-          </div>
-          <n-radio-group v-model:value="objective" @update:value="updateObjective">
-            <n-radio-button value="revenue">Maximize Revenue</n-radio-button>
-            <n-radio-button value="profit">Maximize Profit</n-radio-button>
-            <n-radio-button value="units">Maximize Units Sold</n-radio-button>
-          </n-radio-group>
-        </div>
-      </div>
+    <KpiStrip :items="kpiItems" />
 
-      <div class="card">
-        <n-data-table
-          :columns="columns"
-          :data="products"
-          :pagination="{ pageSize: 10 }"
-          :bordered="false"
-          :striped="true"
-        />
-        <div v-if="products.length === 0" class="empty-state">
-          No products yet. Add your first product to get started.
-        </div>
+    <!-- Pricing Goal Bar -->
+    <div v-if="authStore.canManage" class="goal-bar pi-surface">
+      <div>
+        <strong class="goal-title">Pricing Goal</strong>
+        <span class="goal-sub">Choose what the recommendation engine optimizes for across your catalog.</span>
+      </div>
+      <n-radio-group v-model:value="objective" size="small" @update:value="updateObjective">
+        <n-radio-button value="revenue">Revenue</n-radio-button>
+        <n-radio-button value="profit">Profit</n-radio-button>
+        <n-radio-button value="units">Units Sold</n-radio-button>
+      </n-radio-group>
+    </div>
+
+    <div class="pi-surface">
+      <n-data-table
+        :columns="columns"
+        :data="filteredProducts"
+        :pagination="{ pageSize: 12 }"
+        :bordered="false"
+        :striped="true"
+      />
+      <div v-if="products.length === 0" class="empty-catalog">
+        <p class="empty-title">Your catalog is empty</p>
+        <p class="empty-sub">Add products with base prices and optional min/max limits to get started.</p>
+        <n-button v-if="authStore.canManage" type="primary" size="small" style="margin-top: 12px" @click="openNew">
+          + Add First Product
+        </n-button>
       </div>
     </div>
 
     <!-- Add/Edit Modal -->
-    <n-modal v-model:show="showModal" preset="card" :title="editingId ? 'Edit Product' : 'Add Product'" style="width: 600px">
+    <n-modal v-model:show="showModal" preset="card" :title="editingId ? 'Edit Product' : 'Add Product'" style="width: 580px">
       <n-form :model="form" label-placement="top">
-        <n-grid :cols="2" :x-gap="16">
-          <n-form-item-gi label="Product ID *">
+        <n-grid :cols="2" :x-gap="14">
+          <n-form-item-gi label="SKU / Product ID *">
             <n-input v-model:value="form.product_id" :disabled="!!editingId" placeholder="e.g. P001" />
           </n-form-item-gi>
           <n-form-item-gi label="Product Name *">
-            <n-input v-model:value="form.product_name" placeholder="e.g. Wireless Headphones" />
+            <n-input v-model:value="form.product_name" placeholder="e.g. Espresso Beans 1kg" />
           </n-form-item-gi>
           <n-form-item-gi label="Category">
-            <n-input v-model:value="form.category" placeholder="e.g. Electronics" />
+            <n-input v-model:value="form.category" placeholder="e.g. Coffee" />
           </n-form-item-gi>
           <n-form-item-gi label="Base Price ($)">
             <n-input-number v-model:value="form.base_price" :min="0" :step="0.01" placeholder="29.99" style="width: 100%" />
           </n-form-item-gi>
-          <n-form-item-gi label="Cost per Unit ($)">
+          <n-form-item-gi label="Unit Cost ($)">
             <n-input-number v-model:value="form.cost" :min="0" :step="0.01" placeholder="15.00" style="width: 100%" />
           </n-form-item-gi>
           <n-form-item-gi label="Stock on Hand">
@@ -70,22 +79,20 @@
           <n-form-item-gi label="Supplier Lead Time (days)">
             <n-input-number v-model:value="form.lead_time_days" :min="1" :max="365" style="width: 100%" />
           </n-form-item-gi>
-          <n-form-item-gi label="Target Service Level (0.50–0.99)">
+          <n-form-item-gi label="Target Stock Availability (0.50–0.99)">
             <n-input-number v-model:value="form.service_level" :min="0.5" :max="0.999" :step="0.01" style="width: 100%" />
           </n-form-item-gi>
         </n-grid>
-        <n-alert v-if="formError" type="error" style="margin-top: 12px">{{ formError }}</n-alert>
+        <n-alert v-if="formError" type="error" style="margin-top: 8px">{{ formError }}</n-alert>
       </n-form>
       <template #footer>
         <div style="display: flex; justify-content: flex-end; gap: 10px">
-          <n-button @click="cancelForm">Cancel</n-button>
-          <n-button type="primary" @click="submitForm">
-            {{ editingId ? 'Update' : 'Add Product' }}
-          </n-button>
+          <n-button @click="showModal = false">Cancel</n-button>
+          <n-button type="primary" @click="saveProduct">{{ editingId ? 'Save Changes' : 'Add Product' }}</n-button>
         </div>
       </template>
     </n-modal>
-  </div>
+  </AppShell>
 </template>
 
 <script setup>
@@ -93,27 +100,29 @@ import { computed, ref, onMounted, h } from 'vue'
 import { useProductsStore } from '@/stores/products'
 import { useAuthStore } from '@/stores/auth'
 import {
+  NAlert,
   NButton,
   NDataTable,
-  NModal,
   NForm,
   NFormItemGi,
+  NGrid,
   NInput,
   NInputNumber,
-  NGrid,
-  NAlert,
-  NTag,
-  NRadioGroup,
-  NRadioButton,
+  NModal,
   NPopconfirm,
+  NRadioButton,
+  NRadioGroup,
+  NTag,
 } from 'naive-ui'
-import AppNav from '@/components/AppNav.vue'
+import AppShell from '@/components/AppShell.vue'
+import KpiStrip from '@/components/KpiStrip.vue'
 import api from '@/services/api'
 
 const productsStore = useProductsStore()
 const authStore = useAuthStore()
 
 const products = ref([])
+const search = ref('')
 const showModal = ref(false)
 const editingId = ref(null)
 const formError = ref(null)
@@ -134,16 +143,82 @@ const blankForm = () => ({
 
 const form = ref(blankForm())
 
+const filteredProducts = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  if (!q) return products.value
+  return products.value.filter(
+    (p) =>
+      p.product_id?.toLowerCase().includes(q) ||
+      p.product_name?.toLowerCase().includes(q) ||
+      p.category?.toLowerCase().includes(q)
+  )
+})
+
+const kpiItems = computed(() => {
+  const list = products.value
+  const total = list.length
+  const priced = list.filter((p) => p.base_price != null)
+  const avgPrice = priced.length
+    ? priced.reduce((s, p) => s + p.base_price, 0) / priced.length
+    : 0
+  const totalUnits = list.reduce((s, p) => s + (p.stock_on_hand ?? 0), 0)
+
+  const items = [
+    { label: 'Catalog Size', value: `${total} SKUs`, sub: 'Active products' },
+    { label: 'Average Base Price', value: priced.length ? `$${avgPrice.toFixed(2)}` : '—', sub: 'Across priced items' },
+    { label: 'Units on Hand', value: totalUnits.toLocaleString('en-US'), sub: 'Combined stock' },
+  ]
+
+  if (!authStore.isEmployee) {
+    const withMargin = list.filter((p) => p.base_price > 0 && p.cost != null)
+    const avgMargin = withMargin.length
+      ? Math.round(withMargin.reduce((s, p) => s + ((p.base_price - p.cost) / p.base_price) * 100, 0) / withMargin.length)
+      : null
+    items.push({
+      label: 'Avg. Gross Margin',
+      value: avgMargin != null ? `${avgMargin}%` : '—',
+      tone: avgMargin != null && avgMargin >= 30 ? 'pos' : 'neutral',
+      sub: 'Based on unit cost',
+    })
+  } else {
+    const categories = new Set(list.map((p) => p.category).filter(Boolean)).size
+    items.push({ label: 'Categories', value: String(categories || 1), sub: 'Product groups' })
+  }
+
+  return items
+})
+
 const allColumns = [
   {
-    title: 'Product ID',
+    title: 'SKU',
     key: 'product_id',
-    render: (row) => h('code', { style: 'background:#f0f4ff;color:#6366f1;padding:2px 6px;border-radius:4px;font-size:12px' }, row.product_id),
+    width: 110,
+    render: (row) => h('span', { class: 'pi-sku-pill' }, row.product_id),
   },
-  { title: 'Name', key: 'product_name' },
+  {
+    title: 'Product Name',
+    key: 'product_name',
+    render: (row) => h('strong', { style: 'font-weight:600;color:var(--ink)' }, row.product_name),
+  },
   { title: 'Category', key: 'category', render: (row) => row.category || '—' },
-  { title: 'Base Price', key: 'base_price', render: (row) => row.base_price != null ? `$${row.base_price}` : '—' },
-  { title: 'Cost', key: 'cost', render: (row) => row.cost != null ? `$${row.cost}` : '—' },
+  {
+    title: 'Base Price',
+    key: 'base_price',
+    render: (row) => h('span', { class: 'pi-mono' }, row.base_price != null ? `$${row.base_price}` : '—'),
+  },
+  {
+    title: 'Price Limits',
+    key: 'limits',
+    render: (row) => {
+      if (row.min_price == null && row.max_price == null) return h('span', { style: 'color:var(--ink-4)' }, 'None')
+      return h('span', { class: 'pi-mono', style: 'font-size:12px;color:var(--ink-2)' }, `$${row.min_price ?? '0'} – $${row.max_price ?? '∞'}`)
+    },
+  },
+  {
+    title: 'Unit Cost',
+    key: 'cost',
+    render: (row) => h('span', { class: 'pi-mono' }, row.cost != null ? `$${row.cost}` : '—'),
+  },
   {
     title: 'Margin',
     key: 'margin',
@@ -153,16 +228,17 @@ const allColumns = [
       return h(NTag, { type: margin > 40 ? 'success' : margin > 20 ? 'warning' : 'error', size: 'small' }, { default: () => `${margin}%` })
     },
   },
-  { title: 'Stock', key: 'stock_on_hand', render: (row) => row.stock_on_hand ?? 0 },
+  { title: 'Stock', key: 'stock_on_hand', render: (row) => h('span', { class: 'pi-tabular' }, row.stock_on_hand ?? 0) },
   { title: 'Lead Time', key: 'lead_time_days', render: (row) => `${row.lead_time_days || 7}d` },
   {
-    title: 'Actions',
+    title: '',
     key: 'actions',
-    render: (row) => h('div', { style: 'display:flex;gap:8px' }, [
+    align: 'right',
+    render: (row) => h('div', { style: 'display:flex;justify-content:flex-end;gap:6px' }, [
       h(NButton, { size: 'tiny', onClick: () => editProduct(row) }, { default: () => 'Edit' }),
       h(NPopconfirm, { onPositiveClick: () => deleteProduct(row.product_id) }, {
         default: () => 'Delete this product?',
-        trigger: () => h(NButton, { size: 'tiny', type: 'error', ghost: true }, { default: () => 'Delete' }),
+        trigger: () => h(NButton, { size: 'tiny', type: 'error', quaternary: true }, { default: () => 'Delete' }),
       }),
     ]),
   },
@@ -176,33 +252,44 @@ const columns = computed(() =>
 
 onMounted(async () => {
   products.value = await productsStore.fetchProducts()
-  await authStore.fetchUser()
-  objective.value = authStore.user?.optimization_objective || 'revenue'
+  if (authStore.user?.optimization_objective) {
+    objective.value = authStore.user.optimization_objective
+  }
 })
 
 function openNew() {
   editingId.value = null
   form.value = blankForm()
-  showModal.value = true
-}
-
-function editProduct(product) {
-  editingId.value = product.product_id
-  form.value = { ...blankForm(), ...product }
-  showModal.value = true
-}
-
-function cancelForm() {
-  showModal.value = false
-  editingId.value = null
   formError.value = null
-  form.value = blankForm()
+  showModal.value = true
 }
 
-async function submitForm() {
+function editProduct(row) {
+  editingId.value = row.product_id
+  form.value = {
+    product_id: row.product_id,
+    product_name: row.product_name,
+    category: row.category || '',
+    base_price: row.base_price,
+    cost: row.cost,
+    min_price: row.min_price,
+    max_price: row.max_price,
+    stock_on_hand: row.stock_on_hand ?? 0,
+    lead_time_days: row.lead_time_days ?? 7,
+    service_level: row.service_level ?? 0.95,
+  }
+  formError.value = null
+  showModal.value = true
+}
+
+async function saveProduct() {
   formError.value = null
   if (!form.value.product_id || !form.value.product_name) {
     formError.value = 'Product ID and Name are required'
+    return
+  }
+  if (form.value.min_price != null && form.value.max_price != null && form.value.min_price > form.value.max_price) {
+    formError.value = 'Minimum price cannot exceed maximum price'
     return
   }
   try {
@@ -212,15 +299,15 @@ async function submitForm() {
       await productsStore.createProduct(form.value)
     }
     products.value = await productsStore.fetchProducts()
-    cancelForm()
+    showModal.value = false
   } catch (err) {
-    formError.value = err.response?.data?.detail || 'Failed to save'
+    formError.value = err.response?.data?.detail || 'Failed to save product'
   }
 }
 
 async function deleteProduct(productId) {
   await productsStore.deleteProduct(productId)
-  products.value = products.value.filter(p => p.product_id !== productId)
+  products.value = products.value.filter((p) => p.product_id !== productId)
 }
 
 async function updateObjective(val) {
@@ -229,11 +316,40 @@ async function updateObjective(val) {
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: var(--surface-2); }
-.content { padding: 32px; max-width: 1200px; margin: 0 auto; }
-.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
-.page-header h1 { font-size: 24px; font-weight: 700; margin: 0 0 4px; }
-.subtitle { color: var(--text-secondary); font-size: 14px; margin: 0; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px; }
-.empty-state { text-align: center; padding: 48px 0; color: var(--text-muted); font-size: 14px; }
+.goal-bar {
+  padding: 14px 20px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.goal-title {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.goal-sub {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.empty-catalog {
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-title {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.empty-sub {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
 </style>

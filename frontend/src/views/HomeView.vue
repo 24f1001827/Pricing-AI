@@ -1,142 +1,170 @@
 <template>
-  <div class="home pi-grid-bg">
-    <header class="home-nav-wrap">
-      <nav class="home-nav">
-        <button class="brand" @click="router.push('/')" aria-label="Pricing Intelligence home">
-          <div class="brand-icon">PI</div>
-          <span class="brand-name">Pricing Intelligence</span>
+  <div class="landing pi-backdrop">
+    <!-- Sticky Header (shares exact brand mark & tokens with AppNav) -->
+    <header class="pub-header">
+      <nav class="pub-nav">
+        <button class="brand-btn" @click="router.push('/')" aria-label="Pricing AI home">
+          <div class="brand-mark">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="13.5" cy="4.5" r="1.5" fill="currentColor"/>
+            </svg>
+          </div>
+          <span class="brand-title">Pricing AI</span>
         </button>
 
-        <div class="nav-links-public">
-          <a href="#capabilities" class="pub-link">Capabilities</a>
-          <a href="#workflow" class="pub-link">How it works</a>
+        <div class="pub-links">
+          <a href="#product">Product</a>
+          <a href="#capabilities">Capabilities</a>
+          <a href="#workflow">How it works</a>
         </div>
 
-        <div class="nav-actions">
-          <button class="btn-ghost" @click="router.push({ name: 'login' })">Sign in</button>
-          <button class="btn-primary" @click="router.push({ name: 'login' })">
-            Open workspace <n-icon><ArrowForwardOutline /></n-icon>
+        <div class="pub-actions">
+          <button class="btn-text" @click="router.push({ name: 'login' })">Sign in</button>
+          <button class="btn-solid" @click="router.push({ name: 'login' })">
+            Open Workspace <n-icon><ArrowForwardOutline /></n-icon>
           </button>
         </div>
       </nav>
     </header>
 
-    <main class="container">
+    <main class="pub-container">
+      <!-- Editorial Hero -->
       <section class="hero">
-        <div class="hero-pill">
-          <span class="pill-dot"></span>
-          Smart Pricing · Inventory Watch · AI Business Assistant
+        <div class="eyebrow-pill">
+          <span class="eyebrow-dot"></span>
+          Pricing, Inventory &amp; Demand Intelligence for Commerce Teams
         </div>
-        <h1>Price every product with clarity and confidence.</h1>
-        <p class="hero-copy">
-          Pricing Intelligence turns your sales history into clear price recommendations,
-          stockout alerts, live price experiments, and plain-English answers—all in one workspace.
+        <h1>Set every price with clarity, not guesswork.</h1>
+        <p class="hero-lead">
+          Turn historical orders into safe price recommendations, early stockout alerts,
+          live price experiments, and plain-English answers—all inside one calm workspace.
         </p>
-        <div class="hero-actions">
-          <button class="btn-primary btn-lg" @click="router.push({ name: 'login' })">
+        <div class="hero-ctas">
+          <button class="btn-solid btn-lg" @click="router.push({ name: 'login' })">
             Open your workspace <n-icon><ArrowForwardOutline /></n-icon>
           </button>
-          <button class="btn-outline btn-lg" @click="router.push({ name: 'register' })">
+          <button class="btn-subtle btn-lg" @click="router.push({ name: 'register' })">
             Create an account
           </button>
         </div>
       </section>
 
-      <!-- Authentic Sidebar + Workspace Preview -->
-      <section class="preview-shell" aria-label="Workspace preview">
-        <aside class="preview-sidebar">
-          <div class="ps-brand">
-            <div class="brand-icon sm">PI</div>
-            <span>Pricing Intelligence</span>
+      <!-- High-Craft Interactive-Style App Frame (Exact Mirror of AppShell) -->
+      <section id="product" class="app-frame" aria-label="Workspace preview">
+        <aside class="frame-rail">
+          <div class="frame-brand">
+            <div class="brand-mark sm">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span>Pricing AI</span>
           </div>
-          <div class="ps-nav">
-            <div class="ps-item">Dashboard</div>
-            <div class="ps-item">Products</div>
-            <div class="ps-item">Orders</div>
-            <div class="ps-item">Inventory</div>
-            <div class="ps-item active">Price Insights</div>
-            <div class="ps-item">A/B Tests</div>
-            <div class="ps-item">Reports</div>
+          <div class="frame-group">
+            <span class="fg-lbl">Workspace</span>
+            <div class="fg-item">Overview</div>
+            <div class="fg-item active">Price Insights</div>
+          </div>
+          <div class="frame-group">
+            <span class="fg-lbl">Operations</span>
+            <div class="fg-item">Catalog</div>
+            <div class="fg-item">Sales &amp; Orders</div>
+            <div class="fg-item">Inventory</div>
+          </div>
+          <div class="frame-group">
+            <span class="fg-lbl">Growth</span>
+            <div class="fg-item">Price Experiments</div>
+            <div class="fg-item">Reports</div>
           </div>
         </aside>
 
-        <div class="preview-main">
-          <div class="preview-header">
-            <div>
-              <span class="p-kicker">Price Insights</span>
-              <strong>Espresso Beans (1kg)</strong>
-            </div>
-            <span class="preview-badge">Recommended: $34.50</span>
+        <div class="frame-stage">
+          <div class="frame-topbar">
+            <span class="frame-crumb">Workspace / <strong>Price Insights</strong></span>
+            <span class="frame-chip">Goal: Maximize Revenue</span>
           </div>
 
-          <div class="preview-kpis">
-            <div class="p-stat">
-              <p class="p-label">Projected Revenue</p>
-              <p class="p-val pi-mono">$48,920</p>
-              <p class="p-delta pos">+14.2% vs current price</p>
-            </div>
-            <div class="p-stat">
-              <p class="p-label">Safe Price Range</p>
-              <p class="p-val pi-mono">$28 – $42</p>
-              <p class="p-delta">Within your limits</p>
-            </div>
-            <div class="p-stat">
-              <p class="p-label">Price Experiment</p>
-              <p class="p-val">Option B</p>
-              <p class="p-delta pos">Clear winner · 98% confidence</p>
-            </div>
-            <div class="p-stat">
-              <p class="p-label">Stock Watch</p>
-              <p class="p-val pi-mono">2 Items</p>
-              <p class="p-delta warn">Reorder alerts active</p>
-            </div>
-          </div>
-
-          <div class="preview-grid">
-            <div class="p-panel">
-              <div class="p-panel-head">
-                <strong>Revenue by Price Point</strong>
-                <span class="p-tag">Best at $34.50</span>
+          <div class="frame-body">
+            <!-- Hairline KPI Strip -->
+            <div class="frame-kpis">
+              <div class="fk-cell">
+                <span>Recommended Price</span>
+                <strong class="pi-mono">$34.50</strong>
+                <em class="pos">+14.2% revenue lift</em>
               </div>
-              <svg viewBox="0 0 360 120" class="p-curve" aria-hidden="true">
-                <defs>
-                  <linearGradient id="curveFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#146c53" stop-opacity="0.22" />
-                    <stop offset="100%" stop-color="#146c53" stop-opacity="0.01" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M 10 98 C 70 84, 130 28, 195 22 C 255 17, 305 62, 350 88 L 350 114 L 10 114 Z"
-                  fill="url(#curveFill)"
-                />
-                <path
-                  d="M 10 98 C 70 84, 130 28, 195 22 C 255 17, 305 62, 350 88"
-                  fill="none"
-                  stroke="#146c53"
-                  stroke-width="2.5"
-                  stroke-linecap="round"
-                />
-                <circle cx="195" cy="22" r="5" fill="#146c53" stroke="#ffffff" stroke-width="2" />
-              </svg>
-              <div class="p-curve-axis pi-mono">
-                <span>$26</span><span>$30</span><span class="best">$34.50</span><span>$38</span><span>$42</span>
+              <div class="fk-cell">
+                <span>Safe Price Limits</span>
+                <strong class="pi-mono">$28 – $42</strong>
+                <em>Within your floor &amp; ceiling</em>
+              </div>
+              <div class="fk-cell">
+                <span>Price Experiment</span>
+                <strong>Option B</strong>
+                <em class="pos">Clear winner · 98% conf.</em>
+              </div>
+              <div class="fk-cell">
+                <span>Inventory Watch</span>
+                <strong class="pi-mono">2 Items Low</strong>
+                <em class="warn">Restock suggested</em>
               </div>
             </div>
 
-            <div class="p-panel">
-              <div class="p-panel-head">
-                <strong>AI Business Assistant</strong>
-                <span class="p-tag">Instant Answers</span>
-              </div>
-              <div class="p-chat">
-                <div class="p-msg user">Why did revenue jump in February?</div>
-                <div class="p-msg bot">
-                  Revenue grew <strong>+14.2%</strong> (+$6,080), led by higher unit sales on
-                  <strong>Espresso Beans</strong> (+19%) and your Option B price test.
+            <div class="frame-split">
+              <div class="frame-card">
+                <div class="fc-head">
+                  <div>
+                    <strong>Revenue by Price Point</strong>
+                    <span>Espresso Beans (1kg)</span>
+                  </div>
+                  <span class="fc-pill pi-mono">Peak at $34.50</span>
                 </div>
-                <div class="p-proposal">
-                  <span>Apply $34.50 to Espresso Beans?</span>
-                  <span class="p-confirm-chip">Approve</span>
+                <svg viewBox="0 0 400 132" class="fc-svg" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="heroCurveGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#0d6e52" stop-opacity="0.18" />
+                      <stop offset="100%" stop-color="#0d6e52" stop-opacity="0.0" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="12" y1="32" x2="388" y2="32" stroke="rgba(12,17,15,0.05)" />
+                  <line x1="12" y1="72" x2="388" y2="72" stroke="rgba(12,17,15,0.05)" />
+                  <line x1="12" y1="112" x2="388" y2="112" stroke="rgba(12,17,15,0.06)" />
+                  <path
+                    d="M 12 104 C 82 88, 148 26, 218 20 C 282 16, 336 62, 388 92 L 388 118 L 12 118 Z"
+                    fill="url(#heroCurveGrad)"
+                  />
+                  <path
+                    d="M 12 104 C 82 88, 148 26, 218 20 C 282 16, 336 62, 388 92"
+                    fill="none"
+                    stroke="#0d6e52"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                  />
+                  <line x1="218" y1="20" x2="218" y2="118" stroke="#0d6e52" stroke-dasharray="3 3" stroke-opacity="0.45" />
+                  <circle cx="218" cy="20" r="4.5" fill="#0d6e52" stroke="#ffffff" stroke-width="2" />
+                </svg>
+                <div class="fc-axis pi-mono">
+                  <span>$28</span><span>$31</span><span class="active">$34.50</span><span>$38</span><span>$42</span>
+                </div>
+              </div>
+
+              <div class="frame-card">
+                <div class="fc-head">
+                  <div>
+                    <strong>AI Business Advisor</strong>
+                    <span>Grounded in your live numbers</span>
+                  </div>
+                </div>
+                <div class="fc-chat">
+                  <div class="fc-msg user">Why did revenue jump last month?</div>
+                  <div class="fc-msg bot">
+                    Revenue grew <strong>+14.2%</strong> (+$6,080), driven by higher unit volume on
+                    <strong>Espresso Beans</strong> and your Option B price rollout.
+                  </div>
+                  <div class="fc-approve">
+                    <span>Apply $34.50 to Espresso Beans?</span>
+                    <span class="fc-approve-btn">Approve</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -144,15 +172,16 @@
         </div>
       </section>
 
-      <section id="capabilities" class="capabilities-section">
-        <div class="section-head">
-          <p class="section-kicker">Built for business owners</p>
-          <h2>Everything needed to price, stock, and grow margin.</h2>
+      <!-- Hairline Bento Grid -->
+      <section id="capabilities" class="bento-section">
+        <div class="section-intro">
+          <span class="kicker">Capabilities</span>
+          <h2>Every decision connected: price, stock, and proof.</h2>
         </div>
 
-        <div class="capabilities-grid">
-          <article v-for="feature in features" :key="feature.title" class="cap-card">
-            <div class="cap-icon">
+        <div class="bento-grid">
+          <article v-for="feature in features" :key="feature.title" class="bento-cell">
+            <div class="bento-icon">
               <n-icon><component :is="feature.icon" /></n-icon>
             </div>
             <h3>{{ feature.title }}</h3>
@@ -161,17 +190,19 @@
         </div>
       </section>
 
-      <section id="workflow" class="workflow-card">
-        <div class="workflow-left">
-          <p class="section-kicker">Simple workflow</p>
+      <!-- Editorial 3-Step Strip -->
+      <section id="workflow" class="steps-panel pi-surface">
+        <div class="steps-intro">
+          <span class="kicker">How it works</span>
           <h2>From order history to an approved price in minutes.</h2>
-          <p class="workflow-sub">
-            Invite your warehouse or store staff with role-based permissions—they can restock and record orders while cost and profit numbers stay private.
+          <p>
+            Invite warehouse or store staff with dedicated logins—they handle restocking and order entry while unit costs and profit margins stay private to owners.
           </p>
         </div>
-        <ol class="workflow-steps">
-          <li v-for="(step, index) in steps" :key="step.title">
-            <span class="step-num pi-mono">0{{ index + 1 }}</span>
+
+        <ol class="steps-list">
+          <li v-for="(step, idx) in steps" :key="step.title">
+            <span class="step-idx pi-mono">0{{ idx + 1 }}</span>
             <div>
               <strong>{{ step.title }}</strong>
               <p>{{ step.detail }}</p>
@@ -181,13 +212,17 @@
       </section>
     </main>
 
-    <footer class="home-footer">
-      <div class="footer-inner">
-        <div class="brand-footer">
-          <div class="brand-icon sm">PI</div>
-          <span>Pricing Intelligence</span>
+    <footer class="pub-footer">
+      <div class="pub-footer-inner">
+        <div class="footer-brand">
+          <div class="brand-mark sm">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span>Pricing AI</span>
         </div>
-        <span class="footer-note">Smart Pricing, Inventory &amp; Demand Platform</span>
+        <span class="footer-copy">Smart Pricing, Inventory &amp; Demand Platform</span>
       </div>
     </footer>
   </div>
@@ -212,67 +247,70 @@ const features = [
   {
     icon: AnalyticsOutline,
     title: 'Smart Demand Forecasting',
-    description: 'Learns how price, seasons, and promotions affect sales so you can plan ahead with confidence.',
+    description: 'Understands how price changes, seasons, and holidays affect unit sales across every SKU.',
   },
   {
     icon: LayersOutline,
     title: 'Stock-Aware Pricing',
-    description: 'Tracks days of stock left, alerts you before items run out, and protects margin on low-stock products.',
+    description: 'Monitors days of stock remaining, flags items before they run out, and protects margin when stock is tight.',
   },
   {
     icon: FlaskOutline,
-    title: 'A/B Price Testing',
-    description: 'Test two prices on real orders and see which option earns more with clear confidence indicators.',
+    title: 'Live Price Experiments',
+    description: 'Compare Option A against Option B on real orders and see when a clear winner emerges.',
   },
   {
     icon: ChatbubblesOutline,
-    title: 'AI Business Assistant',
-    description: 'Ask plain-English questions about sales, trends, or stock—and approve suggested actions with one click.',
+    title: 'AI Business Advisor',
+    description: 'Ask plain-English questions about sales drivers or stock risks—and approve suggested actions in one click.',
   },
   {
     icon: DocumentTextOutline,
-    title: 'Automated PDF & Email Reports',
-    description: 'Send daily, weekly, or monthly performance summaries straight to your inbox with PDF attachments.',
+    title: 'Automated Briefings & PDFs',
+    description: 'Schedule daily, weekly, or monthly executive summaries delivered straight to your inbox with PDF exports.',
   },
   {
     icon: ShieldCheckmarkOutline,
-    title: 'Team Access Controls',
-    description: 'Add staff to manage inventory and orders while keeping unit costs, profit, and price changes owner-only.',
+    title: 'Owner & Staff Permissions',
+    description: 'Share operational access with staff while keeping unit costs, profit figures, and price changes owner-only.',
   },
 ]
 
 const steps = [
   {
-    title: 'Add products & order history',
-    detail: 'Upload a CSV or log orders directly with your minimum and maximum price limits.',
+    title: 'Import your catalog & orders',
+    detail: 'Upload a CSV or log sales directly alongside your minimum and maximum price limits.',
   },
   {
-    title: 'Generate price & stock insights',
-    detail: 'The platform forecasts demand and flags items running low before they stock out.',
+    title: 'Review price & stock recommendations',
+    detail: 'Inspect projected revenue curves, days of stock remaining, and suggested restock quantities.',
   },
   {
-    title: 'Approve prices & track results',
-    detail: 'Apply recommended prices with one click and verify real revenue lift via A/B tests.',
+    title: 'Approve prices & track real lift',
+    detail: 'Roll out new prices with one click or validate them first with a side-by-side price experiment.',
   },
 ]
 </script>
 
 <style scoped>
-.home { min-height: 100vh; color: var(--text-primary); }
+.landing {
+  min-height: 100vh;
+  color: var(--ink);
+}
 
-.home-nav-wrap {
+.pub-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
+  background: rgba(250, 250, 249, 0.86);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--hairline);
 }
 
-.home-nav {
+.pub-nav {
   max-width: 1200px;
   margin: 0 auto;
-  height: 68px;
+  height: 60px;
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -280,373 +318,588 @@ const steps = [
   gap: 20px;
 }
 
-.brand {
+.brand-btn {
   border: 0;
   background: transparent;
   padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   cursor: pointer;
 }
 
-.brand-icon {
-  width: 34px;
-  height: 34px;
-  background: var(--primary);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-}
-
-.brand-icon.sm {
-  width: 26px;
-  height: 26px;
+.brand-mark {
+  width: 28px;
+  height: 28px;
   border-radius: 7px;
-  font-size: 9px;
+  background: var(--brand);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
 }
 
-.brand-name {
-  font-size: 15px;
-  font-weight: 750;
-  color: var(--text-primary);
+.brand-mark.sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
   letter-spacing: -0.02em;
 }
 
-.nav-links-public { display: flex; gap: 24px; }
-.pub-link { font-size: 13px; font-weight: 600; color: var(--text-secondary); transition: color 0.15s; }
-.pub-link:hover { color: var(--primary); }
-.nav-actions { display: flex; align-items: center; gap: 10px; }
+.pub-links {
+  display: flex;
+  gap: 26px;
+}
 
-.btn-ghost {
+.pub-links a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: color 0.14s;
+}
+
+.pub-links a:hover {
+  color: var(--ink);
+}
+
+.pub-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-text {
   border: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--ink-2);
   font-size: 13px;
-  font-weight: 650;
-  padding: 8px 12px;
+  font-weight: 550;
+  padding: 7px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.btn-ghost:hover { background: var(--surface-2); color: var(--text-primary); }
 
-.btn-primary {
+.btn-text:hover {
+  background: var(--bg-subtle);
+  color: var(--ink);
+}
+
+.btn-solid {
   border: 0;
-  background: var(--primary);
+  background: var(--brand);
   color: #ffffff;
   font-size: 13px;
-  font-weight: 650;
-  padding: 9px 16px;
+  font-weight: 600;
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
-  box-shadow: var(--shadow-xs);
-  transition: background 0.15s, transform 0.15s;
+  box-shadow: 0 1px 2px rgba(13, 110, 82, 0.2);
+  transition: background 0.14s, transform 0.14s;
 }
-.btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
 
-.btn-outline {
-  border: 1px solid var(--border-strong);
+.btn-solid:hover {
+  background: var(--brand-hover);
+}
+
+.btn-subtle {
+  border: 1px solid var(--hairline-strong);
   background: var(--surface);
-  color: var(--text-primary);
+  color: var(--ink);
   font-size: 13px;
-  font-weight: 650;
-  padding: 9px 16px;
+  font-weight: 600;
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.14s, background 0.14s;
 }
-.btn-outline:hover { border-color: var(--primary); background: var(--primary-light); }
-.btn-lg { font-size: 14px; padding: 12px 20px; }
 
-.container { max-width: 1200px; margin: 0 auto; padding: 0 24px 80px; }
+.btn-subtle:hover {
+  background: var(--bg-subtle);
+}
 
-.hero { max-width: 780px; margin: 0 auto; padding: 68px 0 44px; text-align: center; }
+.btn-lg {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 13.5px;
+}
 
-.hero-pill {
+.pub-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 88px;
+}
+
+.hero {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 72px 0 48px;
+  text-align: center;
+}
+
+.eyebrow-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-xs);
   font-size: 12px;
-  font-weight: 650;
-  color: var(--primary);
-  margin-bottom: 20px;
+  font-weight: 550;
+  color: var(--ink-2);
+  margin-bottom: 22px;
 }
 
-.pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+.eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+}
 
 .hero h1 {
-  font-size: clamp(36px, 5vw, 56px);
+  font-size: clamp(36px, 5.2vw, 56px);
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.06;
   letter-spacing: -0.04em;
 }
 
-.hero-copy {
-  max-width: 600px;
+.hero-lead {
+  max-width: 590px;
   margin: 18px auto 0;
-  font-size: 16.5px;
+  font-size: 16px;
   line-height: 1.65;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
-.hero-actions { margin-top: 28px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.hero-ctas {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 
-/* Authentic Sidebar + Workspace Preview */
-.preview-shell {
+/* App Frame Preview */
+.app-frame {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 196px 1fr;
   overflow: hidden;
-  margin-bottom: 84px;
+  margin-bottom: 88px;
 }
 
-.preview-sidebar {
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: 18px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.ps-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 750;
-  padding: 0 6px;
-}
-
-.ps-nav { display: flex; flex-direction: column; gap: 3px; }
-.ps-item {
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--text-secondary);
-  padding: 7px 10px;
-  border-radius: 8px;
-}
-.ps-item.active {
-  background: var(--primary-light);
-  color: var(--primary);
-  font-weight: 650;
-}
-
-.preview-main {
-  background: var(--bg);
-  padding: 20px 22px;
+.frame-rail {
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--hairline);
+  padding: 14px 10px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.preview-header {
+.frame-brand {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-}
-
-.p-kicker {
-  display: block;
-  font-size: 10.5px;
+  gap: 8px;
+  padding: 2px 6px 10px;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-display);
+  font-size: 12.5px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--primary);
 }
 
-.preview-header strong { font-size: 17px; }
+.frame-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
-.preview-badge {
+.fg-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-4);
+  padding: 0 8px 4px;
+}
+
+.fg-item {
   font-size: 12px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--primary);
-  color: #ffffff;
+  color: var(--ink-2);
+  padding: 6px 8px;
+  border-radius: 6px;
 }
 
-.preview-kpis {
+.fg-item.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(12, 17, 15, 0.05), 0 0 0 1px var(--hairline);
+}
+
+.frame-stage {
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+}
+
+.frame-topbar {
+  height: 44px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.frame-topbar strong {
+  color: var(--ink);
+}
+
+.frame-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.frame-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.frame-kpis {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
-.p-stat {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+.fk-cell {
   padding: 13px 15px;
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.p-label {
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin-bottom: 5px;
+.fk-cell:last-child {
+  border-right: 0;
 }
 
-.p-val { font-size: 20px; font-weight: 750; color: var(--text-primary); }
-.p-delta { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-top: 3px; }
-.p-delta.pos { color: var(--primary); }
-.p-delta.warn { color: var(--warning); }
+.fk-cell span {
+  font-size: 11px;
+  color: var(--ink-3);
+  font-weight: 550;
+}
 
-.preview-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 14px; }
+.fk-cell strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
 
-.p-panel {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px 18px;
+.fk-cell em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.fk-cell em.pos { color: var(--pos); font-weight: 550; }
+.fk-cell em.warn { color: var(--warn); font-weight: 550; }
+
+.frame-split {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 14px;
+}
+
+.frame-card {
   background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 15px 16px;
 }
 
-.p-panel-head {
+.fc-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 10px;
+}
+
+.fc-head strong {
+  display: block;
   font-size: 13px;
 }
 
-.p-tag {
-  font-size: 11px;
-  font-weight: 650;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--primary-light);
-  color: var(--primary);
+.fc-head span {
+  font-size: 11.5px;
+  color: var(--ink-3);
 }
 
-.p-curve { width: 100%; height: 112px; display: block; }
-.p-curve-axis {
+.fc-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--brand-soft);
+  color: var(--brand) !important;
+}
+
+.fc-svg {
+  width: 100%;
+  height: 116px;
+  display: block;
+}
+
+.fc-axis {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
-  color: var(--text-muted);
+  font-size: 10.5px;
+  color: var(--ink-4);
   margin-top: 4px;
 }
-.p-curve-axis .best { color: var(--primary); font-weight: 700; }
 
-.p-chat { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
-.p-msg { padding: 9px 12px; border-radius: 10px; line-height: 1.45; }
-.p-msg.user { align-self: flex-end; background: var(--primary); color: #ffffff; font-weight: 500; }
-.p-msg.bot { background: var(--surface-2); color: var(--text-primary); }
+.fc-axis .active {
+  color: var(--brand);
+  font-weight: 700;
+}
 
-.p-proposal {
+.fc-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.fc-msg {
+  padding: 8px 11px;
+  border-radius: 8px;
+  line-height: 1.45;
+}
+
+.fc-msg.user {
+  align-self: flex-end;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.fc-msg.bot {
+  background: var(--bg-canvas);
+  border: 1px solid var(--hairline);
+  color: var(--ink);
+}
+
+.fc-approve {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 12px;
-  border-radius: 9px;
-  border: 1px solid #c5e3d6;
-  background: var(--primary-light);
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
   font-size: 11.5px;
-  font-weight: 650;
-  color: var(--primary-dark);
+  font-weight: 600;
 }
 
-.p-confirm-chip { padding: 3px 10px; border-radius: 6px; background: var(--primary); color: #ffffff; }
+.fc-approve-btn {
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 11px;
+}
 
-.capabilities-section { margin-bottom: 72px; }
-.section-head { max-width: 600px; margin-bottom: 28px; }
-.section-kicker { font-size: 11px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; color: var(--primary); margin-bottom: 6px; }
-.section-head h2, .workflow-left h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18; }
+/* Hairline Bento Grid */
+.bento-section {
+  margin-bottom: 72px;
+}
 
-.capabilities-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.section-intro {
+  max-width: 560px;
+  margin-bottom: 26px;
+}
 
-.cap-card {
+.kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand);
+  margin-bottom: 6px;
+}
+
+.section-intro h2,
+.steps-intro h2 {
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 24px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
   box-shadow: var(--shadow-xs);
-  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.cap-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
 
-.cap-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--primary-light);
-  color: var(--primary);
+.bento-cell {
+  padding: 26px;
+  border-right: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.bento-cell:nth-child(3n) {
+  border-right: 0;
+}
+
+.bento-cell:nth-last-child(-n + 3) {
+  border-bottom: 0;
+}
+
+.bento-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--brand);
   display: grid;
   place-items: center;
-  font-size: 19px;
-  margin-bottom: 16px;
+  font-size: 17px;
+  margin-bottom: 14px;
 }
 
-.cap-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
-.cap-card p { font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+.bento-cell h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
 
-.workflow-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+.bento-cell p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+/* Steps Panel */
+.steps-panel {
   padding: 36px;
+  border-radius: var(--radius-lg);
   display: grid;
   grid-template-columns: 0.9fr 1.1fr;
   gap: 48px;
-  box-shadow: var(--shadow-sm);
 }
 
-.workflow-sub { margin-top: 12px; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
-.workflow-steps { list-style: none; display: flex; flex-direction: column; }
-.workflow-steps li { display: flex; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--border); }
-.workflow-steps li:first-child { padding-top: 0; }
-.workflow-steps li:last-child { border-bottom: 0; padding-bottom: 0; }
+.steps-intro p {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
 
-.step-num {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--primary);
-  background: var(--primary-light);
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+.steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.steps-list li {
+  display: flex;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.steps-list li:first-child { padding-top: 0; }
+.steps-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.step-idx {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 
-.workflow-steps strong { display: block; font-size: 14px; margin-bottom: 3px; }
-.workflow-steps p { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
-
-.home-footer { border-top: 1px solid var(--border); background: var(--surface); }
-.footer-inner { max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.brand-footer { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
-.footer-note { font-size: 12px; color: var(--text-muted); }
-
-@media (max-width: 960px) {
-  .preview-shell { grid-template-columns: 1fr; }
-  .preview-sidebar { display: none; }
-  .preview-kpis { grid-template-columns: repeat(2, 1fr); }
-  .preview-grid, .capabilities-grid, .workflow-card { grid-template-columns: 1fr; }
-  .nav-links-public { display: none; }
+.steps-list strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 2px;
 }
 
-@media (max-width: 560px) {
-  .hero { padding: 48px 0 32px; }
-  .preview-kpis { grid-template-columns: 1fr; }
-  .workflow-card { padding: 24px; gap: 24px; }
+.steps-list p {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.pub-footer {
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+.pub-footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.footer-copy {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 960px) {
+  .app-frame { grid-template-columns: 1fr; }
+  .frame-rail, .pub-links { display: none; }
+  .frame-kpis { grid-template-columns: 1fr 1fr; }
+  .frame-split, .bento-grid, .steps-panel { grid-template-columns: 1fr; }
+  .bento-cell { border-right: 0 !important; border-bottom: 1px solid var(--hairline) !important; }
+  .bento-cell:last-child { border-bottom: 0 !important; }
 }
 </style>

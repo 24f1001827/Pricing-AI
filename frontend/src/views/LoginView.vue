@@ -1,74 +1,48 @@
 <template>
-  <div class="auth-page pi-grid-bg">
-    <div class="auth-shell">
-      <!-- Left: Brand & Workspace Context (matches post-login aesthetic) -->
-      <section class="auth-aside" aria-label="Platform overview">
-        <RouterLink class="brand" :to="{ name: 'home' }">
-          <div class="brand-icon">PI</div>
-          <span class="brand-name">Pricing Intelligence</span>
-        </RouterLink>
+  <div class="auth-screen pi-backdrop">
+    <header class="auth-top">
+      <RouterLink class="brand-link" :to="{ name: 'home' }">
+        <div class="brand-mark">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="13.5" cy="4.5" r="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <span>Pricing AI</span>
+      </RouterLink>
+      <RouterLink class="top-switch" :to="{ name: 'register' }">Create account →</RouterLink>
+    </header>
 
-        <div class="aside-copy">
-          <p class="section-kicker">Commerce AI Command Center</p>
-          <h1>Decisive pricing starts with a clearer view of your business.</h1>
-          <p class="aside-sub">
-            Review demand forecasts, inventory-aware price recommendations, A/B experiments, and scheduled briefings in one workspace.
-          </p>
+    <main class="auth-center">
+      <form class="auth-box pi-surface" @submit.prevent="submit">
+        <div class="box-head">
+          <h1>Sign in to your workspace</h1>
+          <p>Enter your credentials to view forecasts, inventory, and reports.</p>
         </div>
 
-        <div class="aside-preview">
-          <div class="aside-metric">
-            <span class="m-label">Forecasting</span>
-            <strong>Smart Demand</strong>
-          </div>
-          <div class="aside-metric">
-            <span class="m-label">Access Control</span>
-            <strong>Team Permissions</strong>
-          </div>
-          <div class="aside-metric">
-            <span class="m-label">Analytics</span>
-            <strong>AI Assistant</strong>
-          </div>
+        <div v-if="error" class="pi-banner danger" role="alert" style="margin-bottom: 16px">
+          <span>{{ error }}</span>
         </div>
-      </section>
 
-      <!-- Right: Sign-In Form Card -->
-      <main class="auth-main">
-        <form class="auth-card" @submit.prevent="submit">
-          <div class="card-heading">
-            <p class="section-kicker">Secure Access</p>
-            <h2>Welcome back</h2>
-            <p>Sign in to open your Pricing Intelligence workspace.</p>
-          </div>
+        <label class="f-label">
+          <span>Work email</span>
+          <input v-model.trim="form.email" type="email" autocomplete="email" placeholder="you@company.com" required />
+        </label>
 
-          <div v-if="error" class="auth-error" role="alert">{{ error }}</div>
+        <label class="f-label">
+          <span>Password</span>
+          <input v-model="form.password" type="password" autocomplete="current-password" placeholder="••••••••" required minlength="8" maxlength="128" />
+        </label>
 
-          <label class="field">
-            <span>Email address</span>
-            <input v-model.trim="form.email" type="email" autocomplete="email" placeholder="you@company.com" required />
-          </label>
+        <button class="f-submit" type="submit" :disabled="loading">
+          {{ loading ? 'Signing in…' : 'Continue to Workspace' }}
+        </button>
 
-          <label class="field">
-            <span>Password</span>
-            <input v-model="form.password" type="password" autocomplete="current-password" placeholder="••••••••" required minlength="8" maxlength="128" />
-          </label>
-
-          <button class="submit-btn" type="submit" :disabled="loading">
-            {{ loading ? 'Signing in…' : 'Sign in' }}
-          </button>
-
-          <p class="auth-switch">
-            Need access? <RouterLink :to="{ name: 'register' }">Create an account</RouterLink>
-          </p>
-
-          <div class="security-strip">
-            <span>HTTP-only cookie session</span>
-            <span>·</span>
-            <span>Role-scoped workspace</span>
-          </div>
-        </form>
-      </main>
-    </div>
+        <p class="box-foot">
+          New to Pricing AI? <RouterLink :to="{ name: 'register' }">Set up an owner account</RouterLink>
+        </p>
+      </form>
+    </main>
   </div>
 </template>
 
@@ -101,237 +75,149 @@ async function submit() {
 </script>
 
 <style scoped>
-.auth-page {
+.auth-screen {
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 28px 24px;
-}
-
-.auth-shell {
-  width: min(100%, 1060px);
-  display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: 48px;
-  align-items: center;
-}
-
-.auth-aside {
   display: flex;
   flex-direction: column;
-  gap: 32px;
 }
 
-.brand {
+.auth-top {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  width: fit-content;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
-.brand-icon {
-  width: 34px;
-  height: 34px;
-  background: var(--primary);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--brand);
   color: #ffffff;
-}
-
-.brand-name {
-  font-size: 15px;
-  font-weight: 750;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
-
-.section-kicker {
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--primary);
-  margin: 0 0 8px;
-}
-
-.aside-copy h1 {
-  font-size: clamp(28px, 3.6vw, 40px);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
-  color: var(--text-primary);
-}
-
-.aside-sub {
-  margin-top: 14px;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--text-secondary);
-  max-width: 460px;
-}
-
-.aside-preview {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  place-items: center;
 }
 
-.aside-metric {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  box-shadow: var(--shadow-xs);
-}
-
-.m-label {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 5px;
-}
-
-.aside-metric strong {
+.top-switch {
   font-size: 13px;
-  color: var(--text-primary);
+  font-weight: 550;
+  color: var(--ink-2);
 }
 
-.auth-main {
-  display: flex;
-  justify-content: center;
+.top-switch:hover {
+  color: var(--ink);
 }
 
-.auth-card {
-  width: min(100%, 440px);
-  background: var(--surface);
-  border: 1px solid var(--border);
+.auth-center {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.auth-box {
+  width: min(100%, 400px);
+  padding: 32px;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  padding: 34px;
 }
 
-.card-heading h2 {
-  font-size: 26px;
-  font-weight: 800;
+.box-head {
+  margin-bottom: 22px;
+}
+
+.box-head h1 {
+  font-size: 22px;
+  font-weight: 750;
   letter-spacing: -0.03em;
-  color: var(--text-primary);
 }
 
-.card-heading p:last-child {
-  margin: 8px 0 24px;
-  font-size: 14px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.auth-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  border-radius: 9px;
-  padding: 11px 13px;
+.box-head p {
+  margin-top: 5px;
   font-size: 13px;
+  color: var(--ink-3);
+}
+
+.f-label {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.f-label span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
   font-weight: 600;
-  margin-bottom: 16px;
+  color: var(--ink-2);
 }
 
-.field {
-  display: block;
-  margin-bottom: 16px;
-}
-
-.field span {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 12.5px;
-  font-weight: 650;
-  color: var(--text-secondary);
-}
-
-.field input {
+.f-label input {
   width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  padding: 10px 13px;
-  color: var(--text-primary);
+  height: 38px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: var(--ink);
   background: var(--surface);
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.14s, box-shadow 0.14s;
 }
 
-.field input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-ring);
+.f-label input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-ring);
 }
 
-.submit-btn {
+.f-submit {
   width: 100%;
-  min-height: 45px;
+  height: 40px;
   margin-top: 6px;
   border: 0;
-  border-radius: 9px;
-  background: var(--primary);
+  border-radius: 8px;
+  background: var(--brand);
   color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, transform 0.15s;
+  transition: background 0.14s;
 }
 
-.submit-btn:hover:not(:disabled) {
-  background: var(--primary-dark);
+.f-submit:hover:not(:disabled) {
+  background: var(--brand-hover);
 }
 
-.submit-btn:disabled {
+.f-submit:disabled {
   opacity: 0.65;
   cursor: wait;
 }
 
-.auth-switch {
+.box-foot {
   margin-top: 18px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.auth-switch a {
-  font-weight: 650;
-  color: var(--primary);
-}
-
-.security-strip {
-  margin-top: 22px;
   padding-top: 16px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  font-size: 11.5px;
-  color: var(--text-muted);
+  border-top: 1px solid var(--hairline);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink-3);
 }
 
-@media (max-width: 880px) {
-  .auth-shell {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-  .aside-preview {
-    display: none;
-  }
-}
-
-@media (max-width: 520px) {
-  .auth-card {
-    padding: 24px;
-  }
+.box-foot a {
+  font-weight: 600;
+  color: var(--brand);
 }
 </style>

@@ -1,57 +1,77 @@
 <template>
-  <div class="page">
-    <AppNav />
+  <AppShell
+    section="Forecast Run"
+    title="Updating Price Forecast"
+    subtitle="Analyzing historical demand, seasonal patterns, and stock levels across your catalog."
+  >
+    <template #actions>
+      <n-button @click="router.push({ name: 'dashboard' })">Back to Overview</n-button>
+    </template>
 
-    <div class="content">
-      <div class="page-header">
-        <div>
-          <p class="section-kicker">Model Training</p>
-          <h1>Training Run</h1>
-          <p class="subtitle">Job ID: <code>{{ uniqueId }}</code></p>
-        </div>
-        <n-button @click="router.push({ name: 'dashboard' })">Back to Dashboard</n-button>
-      </div>
+    <div class="run-wrap">
+      <div class="run-card pi-surface">
+        <!-- In Progress -->
+        <template v-if="status === 'training' || status === 'pending'">
+          <div class="pulse-ring"></div>
+          <h2>{{ status === 'pending' ? 'Preparing your workspace data…' : 'Calculating price recommendations…' }}</h2>
+          <p class="run-sub">This typically completes within a few seconds.</p>
 
-      <div class="training-card">
-        <div v-if="status === 'training' || status === 'pending'" class="training-progress">
-          <div class="spinner"></div>
-          <h3>{{ status === 'pending' ? 'Queued for training...' : 'Training in progress...' }}</h3>
-          <p>Profiling daily demand, benchmarking models, and computing optimal prices &amp; stock alerts.</p>
-          <p class="hint">This usually finishes within a few seconds.</p>
-        </div>
-
-        <div v-if="status === 'completed'" class="training-complete">
-          <div class="status-badge success">Completed</div>
-          <h3>Training Complete</h3>
-          <p v-if="jobData?.model_name" class="model-info">
-            Best Model: <strong>{{ jobData.model_name }}</strong>
-          </p>
-          <div v-if="jobData?.metrics" class="metrics-row">
-            <div class="metric-chip"><span>Fit Score</span><strong>{{ Math.round((jobData.metrics.r2 || 0) * 100) }}%</strong></div>
-            <div class="metric-chip"><span>Avg. Daily Error</span><strong>{{ jobData.metrics.mae }} units</strong></div>
+          <div class="step-checklist">
+            <div class="step-row done">
+              <span class="step-dot">✓</span>
+              <span>Reading order history &amp; calendar events</span>
+            </div>
+            <div class="step-row active">
+              <span class="step-dot">•</span>
+              <span>Measuring price sensitivity &amp; demand patterns</span>
+            </div>
+            <div class="step-row">
+              <span class="step-dot">3</span>
+              <span>Generating safe price points &amp; restock alerts</span>
+            </div>
           </div>
+        </template>
+
+        <!-- Completed -->
+        <template v-else-if="status === 'completed'">
+          <div class="done-badge">Forecast Ready</div>
+          <h2>Recommendations Updated</h2>
+          <p class="run-sub">Your optimal prices, demand outlook, and inventory alerts are ready to review.</p>
+
+          <div v-if="jobData?.metrics" class="result-strip">
+            <div class="res-cell">
+              <span>Forecast Fit</span>
+              <strong class="pi-mono">{{ Math.round((jobData.metrics.r2 || 0) * 100) }}%</strong>
+            </div>
+            <div class="res-cell">
+              <span>Typical Variance</span>
+              <strong class="pi-mono">±{{ jobData.metrics.mae }} units/day</strong>
+            </div>
+          </div>
+
           <n-button
             type="primary"
             size="large"
             style="margin-top: 24px"
             @click="router.push({ name: 'predictions', params: { uniqueId } })"
           >
-            View Predictions &amp; Inventory
+            Open Price Insights
           </n-button>
-        </div>
+        </template>
 
-        <div v-if="status === 'failed'" class="training-failed">
-          <div class="status-badge error">Failed</div>
-          <h3>Training Failed</h3>
-          <p class="error-detail">{{ jobData?.error_message || 'Check your order data and try starting a new training run.' }}</p>
-          <div style="display: flex; justify-content: center; gap: 12px; margin-top: 24px">
-            <n-button @click="router.push({ name: 'orders' })">View Orders</n-button>
-            <n-button type="primary" @click="router.push({ name: 'dashboard' })">Back to Dashboard</n-button>
+        <!-- Failed -->
+        <template v-else-if="status === 'failed'">
+          <div class="fail-badge">Could Not Complete</div>
+          <h2>Forecast Run Interrupted</h2>
+          <p class="fail-box">{{ jobData?.error_message || 'Ensure you have sufficient order history and try again.' }}</p>
+          <div style="display: flex; justify-content: center; gap: 10px; margin-top: 22px">
+            <n-button @click="router.push({ name: 'orders' })">Review Orders</n-button>
+            <n-button type="primary" @click="router.push({ name: 'dashboard' })">Back to Overview</n-button>
           </div>
-        </div>
+        </template>
       </div>
     </div>
-  </div>
+  </AppShell>
 </template>
 
 <script setup>
@@ -59,7 +79,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useTrainingStore } from '@/stores/training'
 import { NButton } from 'naive-ui'
-import AppNav from '@/components/AppNav.vue'
+import AppShell from '@/components/AppShell.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -72,7 +92,7 @@ let pollInterval = null
 
 onMounted(() => {
   pollStatus()
-  pollInterval = setInterval(pollStatus, 2500)
+  pollInterval = setInterval(pollStatus, 2200)
 })
 
 onUnmounted(() => {
@@ -88,33 +108,158 @@ async function pollStatus() {
       clearInterval(pollInterval)
     }
   } catch (error) {
-    console.error('Failed to fetch training status', error)
+    console.error('Failed to fetch forecast status', error)
   }
 }
 </script>
 
 <style scoped>
-.page { min-height: 100vh; background: var(--surface-2); }
-.content { padding: 32px; max-width: 760px; margin: 0 auto; }
-.page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
-.page-header h1 { font-size: 24px; font-weight: 700; margin: 0 0 4px; }
-.section-kicker { margin: 0 0 7px; color: var(--primary); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.subtitle { color: var(--text-secondary); font-size: 13px; margin: 0; }
-code { background: var(--primary-light); color: var(--primary); padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.run-wrap {
+  max-width: 580px;
+  margin: 24px auto 0;
+}
 
-.training-card { background: var(--surface); border: 1px solid var(--border); padding: 48px 36px; border-radius: var(--radius-md); text-align: center; }
-.spinner { width: 48px; height: 48px; border: 4px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 24px; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.run-card {
+  padding: 44px 36px;
+  text-align: center;
+}
 
-.status-badge { display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-bottom: 14px; }
-.status-badge.success { background: #e7f5ef; color: #16735a; }
-.status-badge.error { background: #fdecec; color: #c2414c; }
+.run-card h2 {
+  font-size: 21px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
 
-.model-info { color: var(--text-secondary); margin: 8px 0 16px; }
-.metrics-row { display: flex; justify-content: center; gap: 16px; margin-top: 12px; }
-.metric-chip { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 18px; }
-.metric-chip span { display: block; font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
-.metric-chip strong { font-size: 16px; color: var(--text-primary); }
-.hint { color: var(--text-muted); font-size: 13px; margin-top: 8px; }
-.error-detail { color: #c2414c; background: #fdecec; border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; margin-top: 12px; }
+.run-sub {
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+.pulse-ring {
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--hairline-strong);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+  margin: 0 auto 20px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.step-checklist {
+  margin-top: 26px;
+  text-align: left;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.step-row.done {
+  color: var(--ink-2);
+}
+
+.step-row.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.step-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.step-row.done .step-dot {
+  background: var(--pos-soft);
+  border-color: var(--brand-border);
+  color: var(--pos);
+}
+
+.step-row.active .step-dot {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+
+.done-badge,
+.fail-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  margin-bottom: 14px;
+}
+
+.done-badge {
+  background: var(--pos-soft);
+  color: var(--pos);
+}
+
+.fail-badge {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.result-strip {
+  margin-top: 22px;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.res-cell {
+  padding: 12px 22px;
+  border-right: 1px solid var(--hairline);
+}
+
+.res-cell:last-child {
+  border-right: 0;
+}
+
+.res-cell span {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-3);
+  margin-bottom: 3px;
+}
+
+.res-cell strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.fail-box {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  font-size: 13px;
+}
 </style>
