@@ -34,7 +34,7 @@ async def lifespan(_app: FastAPI):
             stop_scheduler()
 
 
-app = FastAPI(title="PricingAI Platform", version="2.1.0", lifespan=lifespan)
+app = FastAPI(title="Yukti Platform", version="2.2.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

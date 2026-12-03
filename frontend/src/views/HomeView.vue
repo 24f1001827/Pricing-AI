@@ -3,14 +3,8 @@
     <!-- Sticky Header (shares exact brand mark & tokens with AppNav) -->
     <header class="pub-header">
       <nav class="pub-nav">
-        <button class="brand-btn" @click="router.push('/')" aria-label="Pricing AI home">
-          <div class="brand-mark">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="13.5" cy="4.5" r="1.5" fill="currentColor"/>
-            </svg>
-          </div>
-          <span class="brand-title">Pricing AI</span>
+        <button class="brand-btn" @click="router.push('/')" aria-label="Yukti home">
+          <YuktiLogo />
         </button>
 
         <div class="pub-links">
@@ -54,12 +48,7 @@
       <section id="product" class="app-frame" aria-label="Workspace preview">
         <aside class="frame-rail">
           <div class="frame-brand">
-            <div class="brand-mark sm">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <span>Pricing AI</span>
+            <YuktiLogo size="sm" />
           </div>
           <div class="frame-group">
             <span class="fg-lbl">Workspace</span>
@@ -215,14 +204,9 @@
     <footer class="pub-footer">
       <div class="pub-footer-inner">
         <div class="footer-brand">
-          <div class="brand-mark sm">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-              <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-          <span>Pricing AI</span>
+          <YuktiLogo size="sm" />
         </div>
-        <span class="footer-copy">Smart Pricing, Inventory &amp; Demand Platform</span>
+        <span class="footer-copy">Yukti — Smart Pricing, Inventory &amp; Demand Intelligence</span>
       </div>
     </footer>
   </div>
@@ -231,6 +215,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { NIcon } from 'naive-ui'
+import YuktiLogo from '@/components/YuktiLogo.vue'
 import {
   AnalyticsOutline,
   ArrowForwardOutline,

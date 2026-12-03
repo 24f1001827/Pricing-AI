@@ -78,7 +78,7 @@ export const useReportsStore = defineStore('reports', {
       const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
       const link = document.createElement('a')
       link.href = url
-      link.setAttribute('download', `pricing_report_${periodEnd || 'latest'}.pdf`)
+      link.setAttribute('download', `yukti_report_${periodEnd || 'latest'}.pdf`)
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -90,7 +90,7 @@ export const useReportsStore = defineStore('reports', {
       const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
       const link = document.createElement('a')
       link.href = url
-      link.setAttribute('download', `pricing_report_${periodEnd || runId}.pdf`)
+      link.setAttribute('download', `yukti_report_${periodEnd || runId}.pdf`)
       document.body.appendChild(link)
       link.click()
       link.remove()

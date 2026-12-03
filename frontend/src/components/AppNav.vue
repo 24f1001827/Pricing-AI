@@ -2,16 +2,7 @@
   <aside class="rail">
     <div class="rail-head">
       <button class="brand-btn" @click="router.push('/dashboard')" aria-label="Go to Dashboard">
-        <div class="brand-mark">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="13.5" cy="4.5" r="1.5" fill="currentColor"/>
-          </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-title">Pricing AI</span>
-          <span class="brand-workspace">{{ roleLabel }} Workspace</span>
-        </div>
+        <YuktiLogo :subtitle="`${roleLabel} Workspace`" />
       </button>
 
       <button class="mobile-menu-btn" aria-label="Toggle menu" @click="mobileOpen = !mobileOpen">
@@ -98,6 +89,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useTrainingStore } from '@/stores/training'
 import { NButton, NIcon } from 'naive-ui'
+import YuktiLogo from '@/components/YuktiLogo.vue'
 import {
   CubeOutline,
   DocumentTextOutline,

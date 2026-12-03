@@ -149,14 +149,14 @@ def send_report(
     status = "sent"
     error_msg = None
     try:
-        title_prefix = schedule.name if schedule else "Pricing Intelligence Report"
+        title_prefix = schedule.name if schedule else "Yukti Executive Report"
         subject = f"[{title_prefix}] {period_label}"
         send_report_email(
             recipients=recipients,
             subject=subject,
             html_body=html_body,
             pdf_bytes=pdf_bytes,
-            pdf_filename=f"pricing_report_{period_end}.pdf",
+            pdf_filename=f"yukti_report_{period_end}.pdf",
         )
     except Exception as exc:
         status = "failed"

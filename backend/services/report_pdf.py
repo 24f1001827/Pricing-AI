@@ -62,7 +62,7 @@ class ReportPDF(FPDF):
         self.set_font("Helvetica", "B", 11)
         self.set_text_color(*COL_HEADER_FG)
         self.set_y(5)
-        self.cell(0, 8, self._title or "Pricing Intelligence Report", align="L")
+        self.cell(0, 8, self._title or "Yukti Executive Report", align="L")
         self.set_font("Helvetica", "", 9)
         self.set_y(5)
         self.cell(0, 8, self._period_label, align="R")
@@ -120,7 +120,7 @@ def build_pdf(report_data: dict[str, Any], period_label: str) -> bytes:
     """
     pdf = ReportPDF()
     pdf._period_label = period_label
-    pdf._title = "Pricing Intelligence Report"
+    pdf._title = "Yukti Executive Report"
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
     pdf.set_font("Helvetica", "", 9)

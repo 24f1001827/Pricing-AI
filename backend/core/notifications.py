@@ -78,8 +78,8 @@ def create_notification(
     if send_email and severity in ("critical", "warning"):
         email_sent = send_email_notification(
             to_email=user.email,
-            subject=f"[Pricing Intelligence] {title}",
-            body=f"{message}\n\nLog in to your Pricing Intelligence workspace to review inventory and pricing actions.",
+            subject=f"[Yukti] {title}",
+            body=f"{message}\n\nLog in to your Yukti workspace to review inventory and pricing actions.",
         )
 
     notif = Notification(

@@ -2,13 +2,7 @@
   <div class="auth-screen pi-backdrop">
     <header class="auth-top">
       <RouterLink class="brand-link" :to="{ name: 'home' }">
-        <div class="brand-mark">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M2.5 11.5L6 8L8.8 10.5L13.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="13.5" cy="4.5" r="1.5" fill="currentColor"/>
-          </svg>
-        </div>
-        <span>Pricing AI</span>
+        <YuktiLogo />
       </RouterLink>
       <RouterLink class="top-switch" :to="{ name: 'register' }">Create account →</RouterLink>
     </header>
@@ -39,7 +33,7 @@
         </button>
 
         <p class="box-foot">
-          New to Pricing AI? <RouterLink :to="{ name: 'register' }">Set up an owner account</RouterLink>
+          New to Yukti? <RouterLink :to="{ name: 'register' }">Set up an owner account</RouterLink>
         </p>
       </form>
     </main>
@@ -50,6 +44,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import YuktiLogo from '@/components/YuktiLogo.vue'
 import api from '@/services/api'
 
 const router = useRouter()
