@@ -54,9 +54,8 @@
               </p>
             </div>
             <div class="metrics-strip" v-if="predictions.model_summary.metrics">
-              <div class="mini-metric"><span>R²</span><strong>{{ predictions.model_summary.metrics.r2 }}</strong></div>
-              <div class="mini-metric"><span>RMSE</span><strong>{{ predictions.model_summary.metrics.rmse }}</strong></div>
-              <div class="mini-metric"><span>MAE</span><strong>{{ predictions.model_summary.metrics.mae }}</strong></div>
+              <div class="mini-metric"><span>Fit Score</span><strong>{{ Math.round((predictions.model_summary.metrics.r2 || 0) * 100) }}%</strong></div>
+              <div class="mini-metric"><span>Avg. Error</span><strong>{{ predictions.model_summary.metrics.mae }} units/day</strong></div>
             </div>
           </div>
         </div>

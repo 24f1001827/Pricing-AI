@@ -17,16 +17,16 @@
 
         <div class="aside-preview">
           <div class="aside-metric">
-            <span class="m-label">Price Guardrails</span>
-            <strong class="pi-mono">Min / Max Safe</strong>
+            <span class="m-label">Safe Pricing</span>
+            <strong>Min / Max Limits</strong>
           </div>
           <div class="aside-metric">
             <span class="m-label">Experiments</span>
-            <strong class="pi-mono">A/B Tracker</strong>
+            <strong>A/B Price Tests</strong>
           </div>
           <div class="aside-metric">
             <span class="m-label">Briefings</span>
-            <strong class="pi-mono">HTML + PDF</strong>
+            <strong>Email &amp; PDF</strong>
           </div>
         </div>
       </section>

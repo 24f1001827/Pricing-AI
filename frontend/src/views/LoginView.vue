@@ -19,15 +19,15 @@
         <div class="aside-preview">
           <div class="aside-metric">
             <span class="m-label">Forecasting</span>
-            <strong class="pi-mono">TimeSeriesSplit</strong>
+            <strong>Smart Demand</strong>
           </div>
           <div class="aside-metric">
             <span class="m-label">Access Control</span>
-            <strong class="pi-mono">RBAC Ready</strong>
+            <strong>Team Permissions</strong>
           </div>
           <div class="aside-metric">
-            <span class="m-label">AI Tools</span>
-            <strong class="pi-mono">13 SQL + ML</strong>
+            <span class="m-label">Analytics</span>
+            <strong>AI Assistant</strong>
           </div>
         </div>
       </section>

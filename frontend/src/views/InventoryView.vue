@@ -6,7 +6,7 @@
         <div>
           <p class="section-kicker">Replenishment &amp; Stock-Aware Pricing</p>
           <h1>Inventory Optimization</h1>
-          <p class="subtitle">Monitor days of cover, reorder points, EOQ, and stock-constrained price actions</p>
+          <p class="subtitle">Monitor days of stock left, reorder alerts, suggested order quantities, and stock-aware pricing</p>
         </div>
         <div style="display: flex; gap: 10px">
           <n-button @click="loadInventory">Refresh</n-button>
@@ -41,7 +41,7 @@
       </div>
 
       <n-alert v-if="!hasForecast && items.length" type="info" style="margin-bottom: 20px">
-        Train a demand model from your Dashboard to populate safety stock, reorder points, EOQ, and inventory-aware pricing.
+        Train a demand forecast from your Dashboard to populate safety stock, reorder alerts, suggested order quantities, and stock-aware pricing.
       </n-alert>
 
       <div class="card">

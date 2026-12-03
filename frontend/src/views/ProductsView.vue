@@ -5,7 +5,7 @@
       <div class="page-header">
         <div>
           <h1>Product Catalog</h1>
-          <p class="subtitle">Manage prices, guardrails, and inventory parameters</p>
+          <p class="subtitle">Manage prices, min/max price limits, and stock settings</p>
         </div>
         <n-button v-if="authStore.canManage" type="primary" @click="openNew">+ Add Product</n-button>
       </div>
@@ -61,10 +61,10 @@
           <n-form-item-gi label="Stock on Hand">
             <n-input-number v-model:value="form.stock_on_hand" :min="0" placeholder="100" style="width: 100%" />
           </n-form-item-gi>
-          <n-form-item-gi label="Min Price Guardrail ($)">
+          <n-form-item-gi label="Minimum Price ($)">
             <n-input-number v-model:value="form.min_price" :min="0" :step="0.01" placeholder="Optional floor" style="width: 100%" />
           </n-form-item-gi>
-          <n-form-item-gi label="Max Price Guardrail ($)">
+          <n-form-item-gi label="Maximum Price ($)">
             <n-input-number v-model:value="form.max_price" :min="0" :step="0.01" placeholder="Optional ceiling" style="width: 100%" />
           </n-form-item-gi>
           <n-form-item-gi label="Supplier Lead Time (days)">

@@ -6,7 +6,7 @@
         <div>
           <p class="section-kicker">Price Experimentation</p>
           <h1>A/B Price Testing Tracker</h1>
-          <p class="subtitle">Compare Variant A vs Variant B prices on live order revenue, profit, and statistical significance</p>
+          <p class="subtitle">Compare Option A vs Option B prices on live orders to see which earns more</p>
         </div>
         <div style="display: flex; gap: 10px">
           <n-button @click="loadData">Refresh</n-button>
@@ -53,10 +53,10 @@
                     {{ test.status.toUpperCase() }}
                   </n-tag>
                   <n-tag v-if="test.is_significant" type="success" size="small">
-                    Statistically Significant (p = {{ test.p_value }})
+                    Clear Winner ({{ Math.round((1 - test.p_value) * 100) }}% confidence)
                   </n-tag>
                   <n-tag v-else size="small">
-                    {{ test.p_value !== null ? `p = ${test.p_value} (not yet sig.)` : 'Gathering daily data' }}
+                    {{ test.p_value !== null ? `Needs more data (${Math.round((1 - test.p_value) * 100)}% confidence)` : 'Gathering daily data' }}
                   </n-tag>
                 </div>
                 <p class="test-meta">

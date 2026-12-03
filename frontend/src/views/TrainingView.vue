@@ -27,9 +27,8 @@
             Best Model: <strong>{{ jobData.model_name }}</strong>
           </p>
           <div v-if="jobData?.metrics" class="metrics-row">
-            <div class="metric-chip"><span>R²</span><strong>{{ jobData.metrics.r2 }}</strong></div>
-            <div class="metric-chip"><span>RMSE</span><strong>{{ jobData.metrics.rmse }}</strong></div>
-            <div class="metric-chip"><span>MAE</span><strong>{{ jobData.metrics.mae }}</strong></div>
+            <div class="metric-chip"><span>Fit Score</span><strong>{{ Math.round((jobData.metrics.r2 || 0) * 100) }}%</strong></div>
+            <div class="metric-chip"><span>Avg. Daily Error</span><strong>{{ jobData.metrics.mae }} units</strong></div>
           </div>
           <n-button
             type="primary"

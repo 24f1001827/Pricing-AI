@@ -86,7 +86,7 @@
                 </p>
                 <p class="job-meta">
                   {{ formatDate(job.created_at) }} · {{ job.trigger }}
-                  <span v-if="job.metrics?.r2 != null"> · R² {{ job.metrics.r2 }}</span>
+                  <span v-if="job.metrics?.r2 != null"> · Fit Score {{ Math.round(job.metrics.r2 * 100) }}%</span>
                 </p>
               </div>
               <div class="job-actions">
@@ -119,7 +119,7 @@
               <div class="action-icon"><n-icon><CubeOutline /></n-icon></div>
               <div>
                 <p class="action-title">Manage Products</p>
-                <p class="action-desc">Update catalog, costs, price guardrails, and stock</p>
+                <p class="action-desc">Update catalog, costs, min/max price limits, and stock</p>
               </div>
               <span class="action-arrow">→</span>
             </div>
