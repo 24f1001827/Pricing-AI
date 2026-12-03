@@ -15,13 +15,26 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("users", sa.Column("role", sa.String(), nullable=False, server_default="owner"))
-    op.add_column("users", sa.Column("workspace_owner_id", sa.Integer(), nullable=True))
-    op.create_foreign_key("fk_users_workspace_owner", "users", "users", ["workspace_owner_id"], ["id"])
-    op.execute("UPDATE users SET role = 'admin' WHERE is_admin = true")
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    existing_cols = {c["name"] for c in inspector.get_columns("users")}
+
+    if "role" not in existing_cols:
+        op.add_column("users", sa.Column("role", sa.String(), nullable=False, server_default="owner"))
+    if "workspace_owner_id" not in existing_cols:
+        op.add_column("users", sa.Column("workspace_owner_id", sa.Integer(), nullable=True))
+
+    if bind.dialect.name != "sqlite":
+        fks = {fk["name"] for fk in inspector.get_foreign_keys("users")}
+        if "fk_users_workspace_owner" not in fks:
+            op.create_foreign_key("fk_users_workspace_owner", "users", "users", ["workspace_owner_id"], ["id"])
+
+    op.execute("UPDATE users SET role = 'admin' WHERE is_admin = 1 OR is_admin = true")
 
 
 def downgrade() -> None:
-    op.drop_constraint("fk_users_workspace_owner", "users", type_="foreignkey")
+    bind = op.get_bind()
+    if bind.dialect.name != "sqlite":
+        op.drop_constraint("fk_users_workspace_owner", "users", type_="foreignkey")
     op.drop_column("users", "workspace_owner_id")
     op.drop_column("users", "role")
