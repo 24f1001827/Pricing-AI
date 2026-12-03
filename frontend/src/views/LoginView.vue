@@ -1,39 +1,74 @@
 <template>
-  <div class="login-page">
-    <section class="brand-panel" aria-label="Platform overview">
-      <nav class="brand-nav"><div class="brand-mark">PI</div><span>Pricing Intelligence</span></nav>
-      <div class="hero-copy">
-        <p class="eyebrow">Commerce AI command center</p>
-        <h1>Decisive pricing starts with a clearer view of your business.</h1>
-        <p>Bring sales signals, price recommendations, and model performance into one private workspace.</p>
-      </div>
-      <div class="signal-grid">
-        <article v-for="signal in platformSignals" :key="signal.label"><strong>{{ signal.value }}</strong><span>{{ signal.label }}</span></article>
-      </div>
-    </section>
+  <div class="auth-page pi-grid-bg">
+    <div class="auth-shell">
+      <!-- Left: Brand & Workspace Context (matches post-login aesthetic) -->
+      <section class="auth-aside" aria-label="Platform overview">
+        <RouterLink class="brand" :to="{ name: 'home' }">
+          <div class="brand-icon">PI</div>
+          <span class="brand-name">Pricing Intelligence</span>
+        </RouterLink>
 
-    <main class="signin-panel">
-      <form class="signin-card" @submit.prevent="submit">
-        <div class="card-heading">
-          <p class="eyebrow">Secure access</p>
-          <h2>Welcome back</h2>
-          <p>Sign in to review forecasts, recommendations, and training activity.</p>
+        <div class="aside-copy">
+          <p class="section-kicker">Commerce AI Command Center</p>
+          <h1>Decisive pricing starts with a clearer view of your business.</h1>
+          <p class="aside-sub">
+            Review demand forecasts, inventory-aware price recommendations, A/B experiments, and scheduled briefings in one workspace.
+          </p>
         </div>
 
-        <div v-if="error" class="login-error" role="alert">{{ error }}</div>
-
-        <label class="field"><span>Email address</span><input v-model.trim="form.email" type="email" autocomplete="email" required /></label>
-        <label class="field"><span>Password</span><input v-model="form.password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" /></label>
-
-        <button class="submit-btn" type="submit" :disabled="loading">{{ loading ? 'Please wait…' : 'Sign in' }}</button>
-        <RouterLink class="switch-btn" :to="{ name: 'register' }">Need access? Create an account</RouterLink>
-
-        <div class="security-notes" aria-label="Security notes">
-          <div class="security-note"><span>01</span><div><strong>Private accounts</strong><p>Access is limited to accounts created for this workspace.</p></div></div>
-          <div class="security-note"><span>02</span><div><strong>Secure session</strong><p>Your session is stored in an HTTP-only browser cookie.</p></div></div>
+        <div class="aside-preview">
+          <div class="aside-metric">
+            <span class="m-label">Forecasting</span>
+            <strong class="pi-mono">TimeSeriesSplit</strong>
+          </div>
+          <div class="aside-metric">
+            <span class="m-label">Access Control</span>
+            <strong class="pi-mono">RBAC Ready</strong>
+          </div>
+          <div class="aside-metric">
+            <span class="m-label">AI Tools</span>
+            <strong class="pi-mono">13 SQL + ML</strong>
+          </div>
         </div>
-      </form>
-    </main>
+      </section>
+
+      <!-- Right: Sign-In Form Card -->
+      <main class="auth-main">
+        <form class="auth-card" @submit.prevent="submit">
+          <div class="card-heading">
+            <p class="section-kicker">Secure Access</p>
+            <h2>Welcome back</h2>
+            <p>Sign in to open your Pricing Intelligence workspace.</p>
+          </div>
+
+          <div v-if="error" class="auth-error" role="alert">{{ error }}</div>
+
+          <label class="field">
+            <span>Email address</span>
+            <input v-model.trim="form.email" type="email" autocomplete="email" placeholder="you@company.com" required />
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <input v-model="form.password" type="password" autocomplete="current-password" placeholder="••••••••" required minlength="8" maxlength="128" />
+          </label>
+
+          <button class="submit-btn" type="submit" :disabled="loading">
+            {{ loading ? 'Signing in…' : 'Sign in' }}
+          </button>
+
+          <p class="auth-switch">
+            Need access? <RouterLink :to="{ name: 'register' }">Create an account</RouterLink>
+          </p>
+
+          <div class="security-strip">
+            <span>HTTP-only cookie session</span>
+            <span>·</span>
+            <span>Role-scoped workspace</span>
+          </div>
+        </form>
+      </main>
+    </div>
   </div>
 </template>
 
@@ -48,11 +83,6 @@ const authStore = useAuthStore()
 const loading = ref(false)
 const error = ref('')
 const form = reactive({ email: '', password: '' })
-const platformSignals = [
-  { value: '01', label: 'private workspace' },
-  { value: '24/7', label: 'model monitoring' },
-  { value: '100%', label: 'account-controlled access' }
-]
 
 async function submit() {
   error.value = ''
@@ -71,8 +101,237 @@ async function submit() {
 </script>
 
 <style scoped>
-.login-page { min-height: 100vh; background: #f4f6f8; color: #15202b; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(420px, .85fr); }
-.brand-panel { background: #10251e; color: white; padding: 34px; display: flex; flex-direction: column; justify-content: space-between; gap: 36px; min-height: 100vh; }.brand-nav { display: flex; align-items: center; gap: 12px; font-weight: 800; }.brand-mark { width: 38px; height: 38px; border-radius: 10px; background: #21815f; display: grid; place-items: center; font-size: 11px; letter-spacing: .04em; }.eyebrow { margin: 0 0 8px; color: #687582; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }.brand-panel .eyebrow { color: #9de0c4; }.hero-copy { max-width: 760px; }.hero-copy h1 { margin: 0; font-size: 46px; line-height: 1.08; letter-spacing: -.04em; }.hero-copy p:last-child { max-width: 620px; color: #c9d6df; line-height: 1.6; margin: 18px 0 0; font-size: 17px; }.signal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }.signal-grid article { border: 1px solid rgba(201,214,223,.18); border-radius: 10px; padding: 18px; background: rgba(255,255,255,.05); }.signal-grid strong { display: block; font-size: 25px; margin-bottom: 6px; }.signal-grid span { color: #c9d6df; font-size: 12px; font-weight: 700; }
-.signin-panel { display: grid; place-items: center; padding: 34px; }.signin-card { width: min(100%, 430px); background: white; border: 1px solid #dce3e8; border-radius: 12px; box-shadow: 0 18px 42px rgba(16,24,32,.08); padding: 30px; }.card-heading h2 { margin: 0; font-size: 30px; letter-spacing: -.03em; }.card-heading p:last-child { color: #53616d; line-height: 1.55; margin: 10px 0 24px; }.login-error { background: #fff6df; border: 1px solid #f0d38a; color: #7a4d00; border-radius: 8px; padding: 12px; line-height: 1.45; font-size: 13px; font-weight: 700; margin-bottom: 14px; }.field { display: block; margin-bottom: 15px; }.field span { display: block; margin-bottom: 7px; color: #44534c; font-size: 13px; font-weight: 700; }.field input { width: 100%; min-height: 44px; border: 1px solid #cfd8d3; border-radius: 8px; padding: 10px 12px; color: #15202b; font: inherit; outline: none; }.field input:focus { border-color: #16735a; box-shadow: 0 0 0 3px #e7f5ef; }.submit-btn { width: 100%; min-height: 46px; margin-top: 6px; border: 0; border-radius: 9px; background: #16735a; color: white; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }.submit-btn:hover:not(:disabled) { background: #105c47; }.submit-btn:disabled { opacity: .65; cursor: wait; }.switch-btn { width: 100%; margin-top: 12px; border: 0; background: transparent; color: #16735a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }.security-notes { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }.security-note { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 12px; padding: 12px; border: 1px solid #edf1f4; border-radius: 8px; }.security-note > span { width: 30px; height: 30px; border-radius: 7px; background: #edf8f3; color: #16735a; display: grid; place-items: center; font-size: 10px; font-weight: 900; }.security-note strong { display: block; margin-bottom: 3px; font-size: 13px; }.security-note p { margin: 0; color: #61707c; line-height: 1.4; font-size: 12px; }
-@media (max-width: 960px) { .login-page { grid-template-columns: 1fr; }.brand-panel { min-height: auto; }.hero-copy h1 { font-size: 34px; } } @media (max-width: 620px) { .brand-panel, .signin-panel { padding: 22px; }.signal-grid { grid-template-columns: 1fr; }.signin-card { padding: 22px; } }
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 24px;
+}
+
+.auth-shell {
+  width: min(100%, 1060px);
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  background: var(--primary);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.section-kicker {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin: 0 0 8px;
+}
+
+.aside-copy h1 {
+  font-size: clamp(28px, 3.6vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--text-primary);
+}
+
+.aside-sub {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  max-width: 460px;
+}
+
+.aside-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.aside-metric {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-xs);
+}
+
+.m-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.aside-metric strong {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.auth-main {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 34px;
+}
+
+.card-heading h2 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.card-heading p:last-child {
+  margin: 8px 0 24px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.auth-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.field {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.field span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.field input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 10px 13px;
+  color: var(--text-primary);
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.submit-btn {
+  width: 100%;
+  min-height: 45px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.submit-btn:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.submit-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.auth-switch {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.auth-switch a {
+  font-weight: 650;
+  color: var(--primary);
+}
+
+.security-strip {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 880px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .aside-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-card {
+    padding: 24px;
+  }
+}
 </style>

@@ -100,19 +100,24 @@ function handleLogout() {
 </script>
 
 <style scoped>
-.navbar { background: rgba(255, 255, 255, .94); backdrop-filter: blur(14px); padding: 0 32px; height: 68px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
-.nav-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.navbar { background: rgba(255, 255, 255, .88); backdrop-filter: blur(14px); padding: 0 28px; height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+.nav-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; flex-shrink: 0; }
 .brand-icon { width: 34px; height: 34px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: white; }
-.brand-name { font-size: 15px; font-weight: 750; color: var(--text-primary); letter-spacing: -.3px; }
-.nav-links { display: flex; gap: 4px; }
-.nav-link { display: flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 13px; font-weight: 600; transition: all .15s; text-decoration: none; }
+.brand-name { font-size: 15px; font-weight: 750; color: var(--text-primary); letter-spacing: -.02em; }
+.nav-links { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-link { display: flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 13px; font-weight: 600; transition: all .15s; text-decoration: none; white-space: nowrap; }
 .nav-link:hover { background: var(--surface-2); color: var(--text-primary); }
-.nav-link.router-link-active { background: var(--primary-light); color: var(--primary); }
-.nav-right { display: flex; align-items: center; gap: 14px; }
-.user-info { display: flex; align-items: center; gap: 10px; }
-.avatar { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border); }
-.user-name { font-size: 13px; font-weight: 650; color: var(--text-primary); margin: 0 0 1px; }
+.nav-link.router-link-active { background: var(--primary-light); color: var(--primary); font-weight: 650; }
+.nav-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.user-info { display: flex; align-items: center; gap: 10px; padding-left: 8px; border-left: 1px solid var(--border); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border); }
+.user-name { font-size: 13px; font-weight: 650; color: var(--text-primary); margin: 0 0 1px; display: flex; align-items: center; gap: 4px; }
 .user-email { font-size: 11px; color: var(--text-muted); margin: 0; }
+@media (max-width: 1024px) {
+  .brand-name, .user-details { display: none; }
+  .user-info { border-left: 0; padding-left: 0; }
+}
 .notif-panel { max-height: 420px; display: flex; flex-direction: column; gap: 10px; }
 .notif-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .notif-empty { padding: 18px 8px; text-align: center; color: var(--text-muted); font-size: 13px; }

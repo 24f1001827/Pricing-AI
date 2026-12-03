@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');
 
 * {
   box-sizing: border-box;
@@ -6,34 +6,77 @@
   padding: 0;
 }
 
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #162520;
-  background: #f5f7f6;
-  -webkit-font-smoothing: antialiased;
-}
-
 :root {
-  --primary: #16735a;
-  --primary-dark: #105c47;
-  --primary-light: #e7f5ef;
-  --success: #16735a;
+  --bg: #f6f8f7;
+  --primary: #146c53;
+  --primary-dark: #0e523f;
+  --primary-light: #e8f5ef;
+  --primary-ring: rgba(20, 108, 83, 0.14);
+  --success: #146c53;
   --warning: #b7791f;
   --danger: #c2414c;
   --surface: #ffffff;
-  --surface-2: #f5f7f6;
-  --border: #dbe5df;
-  --text-primary: #162520;
-  --text-secondary: #566861;
-  --text-muted: #788981;
-  --shadow-sm: 0 1px 2px rgba(14, 40, 30, 0.05);
-  --shadow-md: 0 10px 28px rgba(14, 40, 30, 0.08);
-  --radius-sm: 10px;
+  --surface-2: #f2f5f3;
+  --border: #e1e8e4;
+  --border-strong: #cbd6d0;
+  --text-primary: #0f1f1a;
+  --text-secondary: #4a5d56;
+  --text-muted: #73867f;
+  --shadow-xs: 0 1px 2px rgba(15, 31, 26, 0.04);
+  --shadow-sm: 0 2px 6px rgba(15, 31, 26, 0.05);
+  --shadow-md: 0 12px 32px rgba(15, 31, 26, 0.07);
+  --shadow-lg: 0 20px 50px rgba(15, 31, 26, 0.09);
+  --radius-sm: 9px;
   --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-lg: 18px;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
-a { color: var(--primary); text-decoration: none; }
-button { font-family: inherit; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--text-primary);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
 
-::selection { background: #c8eadc; color: #10251e; }
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+::selection {
+  background: #c8eadc;
+  color: #0f1f1a;
+}
+
+/* Shared architectural surface & typography polish */
+.pi-grid-bg {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 900px 500px at 50% -120px, rgba(20, 108, 83, 0.09), transparent 70%),
+    radial-gradient(#d5e0da 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+}
+
+.pi-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth consistent table & card polish across workspace views */
+.n-card,
+.panel,
+.card,
+.stat-card {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stat-value {
+  font-variant-numeric: tabular-nums;
+}
