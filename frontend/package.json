@@ -13,13 +13,22 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@vicons/ionicons5": "^0.13.0",
+    "@vueuse/core": "^15.1.0",
     "axios": "^1.18.0",
     "chart.js": "^4.5.1",
+    "echarts": "^6.1.0",
+    "lucide-vue-next": "^1.0.0",
+    "motion-v": "^2.13.0",
     "naive-ui": "^2.44.1",
     "pinia": "^3.0.4",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
     "vue": "^3.5.38",
-    "vue-router": "^5.1.0"
+    "vue-echarts": "^8.3.2",
+    "vue-router": "^5.1.0",
+    "vue-sonner": "^2.0.9"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

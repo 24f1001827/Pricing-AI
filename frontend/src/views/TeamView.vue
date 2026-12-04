@@ -5,100 +5,114 @@
     subtitle="Invite staff to manage stock and orders while keeping unit costs, profit margins, and price changes owner-only."
   >
     <template #actions>
-      <n-button @click="fetchEmployees" :loading="loading">Refresh</n-button>
-      <n-button type="primary" @click="openModal">+ Add Staff Member</n-button>
+      <n-button secondary :loading="loading" @click="fetchEmployees">
+        <template #icon><RefreshCw :size="14" /></template>
+        Refresh
+      </n-button>
+      <n-button type="primary" @click="openModal">
+        <template #icon><UserPlus :size="15" /></template>
+        Add Staff Member
+      </n-button>
     </template>
 
-    <div v-if="notice" class="pi-banner info">
-      <span>{{ notice }}</span>
-      <n-button text size="tiny" @click="notice = null">Dismiss</n-button>
-    </div>
-    <div v-if="error" class="pi-banner danger">
-      <span>{{ error }}</span>
-      <n-button text size="tiny" @click="error = null">Dismiss</n-button>
-    </div>
+    <Motion
+      :initial="{ opacity: 0, y: 10 }"
+      :animate="{ opacity: 1, y: 0 }"
+      :transition="{ duration: 0.28 }"
+    >
+      <div class="team-stage">
+        <!-- Left: Staff Directory -->
+        <section class="pi-surface">
+          <div class="table-head">
+            <h2 class="pi-section-title">Workspace Staff ({{ employees.length }})</h2>
+            <p class="pi-section-sub">Accounts sharing access to your catalog, orders, and inventory</p>
+          </div>
 
-    <div class="team-stage">
-      <!-- Left: Staff Directory -->
-      <section class="pi-surface">
-        <div class="table-head">
-          <h2 class="pi-section-title">Workspace Staff ({{ employees.length }})</h2>
-          <p class="pi-section-sub">Accounts sharing access to your catalog, orders, and inventory</p>
-        </div>
+          <n-spin :show="loading">
+            <div v-if="!employees.length" class="empty-team">
+              <div class="empty-ico"><ShieldCheck :size="22" /></div>
+              <p class="empty-title">No staff members added yet</p>
+              <p class="empty-sub">Create a staff login for warehouse or store employees who handle restocking and order entry.</p>
+              <n-button size="small" type="primary" style="margin-top: 12px" @click="openModal">
+                + Add Staff Member
+              </n-button>
+            </div>
+            <table v-else class="clean-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Email</th>
+                  <th>Access Level</th>
+                  <th style="text-align: right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="emp in employees" :key="emp.id">
+                  <td>
+                    <div class="member-cell">
+                      <span class="member-avatar">{{ emp.name?.[0]?.toUpperCase() || 'S' }}</span>
+                      <strong>{{ emp.name }}</strong>
+                    </div>
+                  </td>
+                  <td>{{ emp.email }}</td>
+                  <td><span class="role-badge">Staff · Operations</span></td>
+                  <td style="text-align: right">
+                    <n-button size="tiny" type="error" quaternary @click="removeEmployee(emp)">Remove</n-button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </n-spin>
+        </section>
 
-        <n-spin :show="loading">
-          <div v-if="!employees.length" class="empty-team">
-            <p class="empty-title">No staff members added yet</p>
-            <p class="empty-sub">Create a staff login for warehouse or store employees who handle restocking and order entry.</p>
-            <n-button size="small" type="primary" style="margin-top: 12px" @click="openModal">+ Add Staff Member</n-button>
+        <!-- Right: Role Capabilities Reference -->
+        <aside class="pi-surface-pad">
+          <div class="aside-head">
+            <ShieldCheck :size="18" style="color: var(--brand)" />
+            <h2 class="pi-section-title">Role-Based Protection</h2>
           </div>
-          <table v-else class="clean-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th style="text-align: right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="emp in employees" :key="emp.id">
-                <td><strong>{{ emp.name }}</strong></td>
-                <td>{{ emp.email }}</td>
-                <td><span class="role-badge">Staff</span></td>
-                <td style="text-align: right">
-                  <n-button size="tiny" type="error" quaternary @click="removeEmployee(emp)">Remove</n-button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </n-spin>
-      </section>
+          <p class="pi-section-sub" style="margin-bottom: 16px">Enforced automatically across UI, PDF exports, and Yukti AI</p>
 
-      <!-- Right: Role Capabilities Reference -->
-      <aside class="pi-surface-pad">
-        <h2 class="pi-section-title" style="margin-bottom: 4px">Staff Access Summary</h2>
-        <p class="pi-section-sub" style="margin-bottom: 14px">Enforced automatically across screens, exports, and AI Advisor</p>
-
-        <div class="perm-list">
-          <div class="perm-item allowed">
-            <span class="perm-mark">✓</span>
-            <div>
-              <strong>Inventory &amp; Restocking</strong>
-              <span>View stock alerts and log incoming shipments</span>
+          <div class="perm-list">
+            <div class="perm-item allowed">
+              <span class="perm-mark"><Check :size="12" /></span>
+              <div>
+                <strong>Inventory &amp; Restocking</strong>
+                <span>View stock alerts and log incoming shipments</span>
+              </div>
+            </div>
+            <div class="perm-item allowed">
+              <span class="perm-mark"><Check :size="12" /></span>
+              <div>
+                <strong>Order Entry &amp; CSV Import</strong>
+                <span>Record sales and view gross revenue summaries</span>
+              </div>
+            </div>
+            <div class="perm-item allowed">
+              <span class="perm-mark"><Check :size="12" /></span>
+              <div>
+                <strong>Scoped Yukti AI Advisor</strong>
+                <span>Ask questions about demand, revenue, and stock</span>
+              </div>
+            </div>
+            <div class="perm-item blocked">
+              <span class="perm-mark"><Lock :size="11" /></span>
+              <div>
+                <strong>Unit Costs &amp; Profit Redacted</strong>
+                <span>Margins and profit totals are hidden everywhere</span>
+              </div>
+            </div>
+            <div class="perm-item blocked">
+              <span class="perm-mark"><Lock :size="11" /></span>
+              <div>
+                <strong>No Price or Experiment Mutations</strong>
+                <span>Cannot apply prices, launch A/B tests, or edit catalog</span>
+              </div>
             </div>
           </div>
-          <div class="perm-item allowed">
-            <span class="perm-mark">✓</span>
-            <div>
-              <strong>Order Entry &amp; CSV Import</strong>
-              <span>Record sales and view revenue summaries</span>
-            </div>
-          </div>
-          <div class="perm-item allowed">
-            <span class="perm-mark">✓</span>
-            <div>
-              <strong>Scoped AI Advisor</strong>
-              <span>Ask questions about demand, revenue, and stock</span>
-            </div>
-          </div>
-          <div class="perm-item blocked">
-            <span class="perm-mark">✕</span>
-            <div>
-              <strong>Unit Costs &amp; Profit Hidden</strong>
-              <span>Margins and profit totals are stripped everywhere</span>
-            </div>
-          </div>
-          <div class="perm-item blocked">
-            <span class="perm-mark">✕</span>
-            <div>
-              <strong>No Price or Experiment Changes</strong>
-              <span>Cannot apply prices, run A/B tests, or edit catalog</span>
-            </div>
-          </div>
-        </div>
-      </aside>
-    </div>
+        </aside>
+      </div>
+    </Motion>
 
     <n-modal v-model:show="showModal" preset="card" title="Add Staff Member" style="width: 440px">
       <div class="modal-form">
@@ -119,26 +133,26 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
+import { Motion } from 'motion-v'
+import { toast } from 'vue-sonner'
+import { Check, Lock, RefreshCw, ShieldCheck, UserPlus } from 'lucide-vue-next'
+import { NButton, NInput, NModal, NSpin } from 'naive-ui'
 import AppShell from '@/components/AppShell.vue'
 import api from '@/services/api'
-import { NButton, NInput, NModal, NSpin } from 'naive-ui'
 
 const employees = ref([])
 const loading = ref(false)
 const saving = ref(false)
 const showModal = ref(false)
-const notice = ref(null)
-const error = ref(null)
 const form = ref({ name: '', email: '', password: '' })
 
 async function fetchEmployees() {
   loading.value = true
-  error.value = null
   try {
     const res = await api.get('/team/employees')
     employees.value = res.data?.employees || []
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to load team members'
+    toast.error(e?.response?.data?.detail || 'Failed to load team members')
   } finally {
     loading.value = false
   }
@@ -151,27 +165,25 @@ function openModal() {
 
 async function addEmployee() {
   saving.value = true
-  error.value = null
   try {
     await api.post('/team/employees', form.value)
     showModal.value = false
-    notice.value = `Created staff account for ${form.value.email}.`
+    toast.success(`Created staff account for ${form.value.email}`)
     await fetchEmployees()
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to add staff member'
+    toast.error(e?.response?.data?.detail || 'Failed to add staff member')
   } finally {
     saving.value = false
   }
 }
 
 async function removeEmployee(emp) {
-  error.value = null
   try {
     await api.delete(`/team/employees/${emp.id}`)
-    notice.value = `Removed ${emp.email} from your workspace.`
+    toast.success(`Removed ${emp.email} from your workspace`)
     await fetchEmployees()
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to remove staff member'
+    toast.error(e?.response?.data?.detail || 'Failed to remove staff member')
   }
 }
 
@@ -205,7 +217,7 @@ onMounted(fetchEmployees)
   letter-spacing: 0.05em;
   color: var(--ink-3);
   padding: 10px 20px;
-  background: var(--bg-canvas);
+  background: var(--bg-subtle);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -218,18 +230,50 @@ onMounted(fetchEmployees)
   border-bottom: 0;
 }
 
+.member-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.member-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
 .role-badge {
   font-size: 11px;
   font-weight: 600;
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
   color: var(--ink-2);
 }
 
 .empty-team {
   padding: 48px 24px;
   text-align: center;
+}
+
+.empty-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 12px;
 }
 
 .empty-title {
@@ -244,10 +288,17 @@ onMounted(fetchEmployees)
   margin: 4px auto 0;
 }
 
+.aside-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .perm-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .perm-item {
@@ -258,24 +309,24 @@ onMounted(fetchEmployees)
 }
 
 .perm-mark {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   display: grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 700;
   flex-shrink: 0;
   margin-top: 1px;
 }
 
 .perm-item.allowed .perm-mark {
   background: var(--pos-soft);
+  border: 1px solid var(--brand-border);
   color: var(--pos);
 }
 
 .perm-item.blocked .perm-mark {
   background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
   color: var(--ink-3);
 }
 

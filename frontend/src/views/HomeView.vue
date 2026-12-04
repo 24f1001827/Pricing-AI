@@ -1,101 +1,158 @@
 <template>
   <div class="landing pi-backdrop">
-    <!-- Sticky Header (shares exact brand mark & tokens with AppNav) -->
     <header class="pub-header">
       <nav class="pub-nav">
-        <button class="brand-btn" @click="router.push('/')" aria-label="Yukti home">
+        <button class="brand-btn" aria-label="Yukti home" @click="router.push('/')">
           <YuktiLogo />
         </button>
 
         <div class="pub-links">
-          <a href="#product">Product</a>
+          <a href="#simulator">Live Preview</a>
           <a href="#capabilities">Capabilities</a>
-          <a href="#workflow">How it works</a>
+          <a href="#workflow">Workflow</a>
         </div>
 
         <div class="pub-actions">
+          <button
+            class="theme-btn"
+            :title="uiStore.isDark ? 'Switch to Daylight' : 'Switch to Midnight Dark'"
+            aria-label="Toggle theme"
+            @click="uiStore.toggleTheme()"
+          >
+            <Sun v-if="uiStore.isDark" :size="15" />
+            <Moon v-else :size="15" />
+          </button>
           <button class="btn-text" @click="router.push({ name: 'login' })">Sign in</button>
           <button class="btn-solid" @click="router.push({ name: 'login' })">
-            Open Workspace <n-icon><ArrowForwardOutline /></n-icon>
+            <span>Open Workspace</span>
+            <ArrowRight :size="15" />
           </button>
         </div>
       </nav>
     </header>
 
     <main class="pub-container">
-      <!-- Editorial Hero -->
-      <section class="hero">
+      <!-- Animated Hero -->
+      <Motion
+        as="section"
+        class="hero"
+        :initial="{ opacity: 0, y: 18 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ duration: 0.45, ease: 'easeOut' }"
+      >
         <div class="eyebrow-pill">
-          <span class="eyebrow-dot"></span>
-          Pricing, Inventory &amp; Demand Intelligence for Commerce Teams
+          <Sparkles :size="13" style="color: var(--brand)" />
+          <span>Yukti · Pricing, Inventory &amp; Demand Intelligence</span>
         </div>
-        <h1>Set every price with clarity, not guesswork.</h1>
+
+        <h1 class="hero-title">
+          Price every product at its <span class="hero-grad">exact sweet spot.</span>
+        </h1>
+
         <p class="hero-lead">
-          Turn historical orders into safe price recommendations, early stockout alerts,
-          live price experiments, and plain-English answers—all inside one calm workspace.
+          Yukti turns historical sales into interactive price curves, early stockout alerts,
+          live Option A/B experiments, and an AI business copilot—built for modern commerce teams.
         </p>
+
         <div class="hero-ctas">
           <button class="btn-solid btn-lg" @click="router.push({ name: 'login' })">
-            Open your workspace <n-icon><ArrowForwardOutline /></n-icon>
+            <span>Launch Workspace</span>
+            <ArrowRight :size="16" />
           </button>
           <button class="btn-subtle btn-lg" @click="router.push({ name: 'register' })">
-            Create an account
+            Create Owner Account
           </button>
         </div>
-      </section>
+      </Motion>
 
-      <!-- High-Craft Interactive-Style App Frame (Exact Mirror of AppShell) -->
-      <section id="product" class="app-frame" aria-label="Workspace preview">
+      <!-- Interactive Live Simulator Frame -->
+      <Motion
+        id="simulator"
+        as="section"
+        class="app-frame"
+        :initial="{ opacity: 0, y: 26 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ duration: 0.55, delay: 0.12, ease: 'easeOut' }"
+      >
         <aside class="frame-rail">
           <div class="frame-brand">
-            <YuktiLogo size="sm" />
+            <YuktiLogo size="sm" subtitle="Owner Workspace" />
+          </div>
+          <div class="frame-cmd">
+            <Search :size="12" />
+            <span>Jump or search…</span>
+            <kbd class="pi-mono">⌘K</kbd>
           </div>
           <div class="frame-group">
-            <span class="fg-lbl">Workspace</span>
+            <span class="fg-lbl">Intelligence</span>
             <div class="fg-item">Overview</div>
-            <div class="fg-item active">Price Insights</div>
+            <div class="fg-item active">Price Simulator</div>
+            <div class="fg-item">Price Experiments</div>
+            <div class="fg-item">Executive Reports</div>
           </div>
           <div class="frame-group">
             <span class="fg-lbl">Operations</span>
             <div class="fg-item">Catalog</div>
             <div class="fg-item">Sales &amp; Orders</div>
-            <div class="fg-item">Inventory</div>
-          </div>
-          <div class="frame-group">
-            <span class="fg-lbl">Growth</span>
-            <div class="fg-item">Price Experiments</div>
-            <div class="fg-item">Reports</div>
+            <div class="fg-item">Inventory Health</div>
           </div>
         </aside>
 
         <div class="frame-stage">
           <div class="frame-topbar">
-            <span class="frame-crumb">Workspace / <strong>Price Insights</strong></span>
-            <span class="frame-chip">Goal: Maximize Revenue</span>
+            <span class="frame-crumb">Yukti / <strong>Interactive Price Simulator</strong></span>
+            <span class="interactive-badge">Try dragging the slider below</span>
           </div>
 
           <div class="frame-body">
-            <!-- Hairline KPI Strip -->
+            <!-- Live Reactive KPI Strip -->
             <div class="frame-kpis">
               <div class="fk-cell">
-                <span>Recommended Price</span>
-                <strong class="pi-mono">$34.50</strong>
-                <em class="pos">+14.2% revenue lift</em>
+                <span>Simulated Price</span>
+                <strong class="pi-mono">${{ demoPrice.toFixed(2) }}</strong>
+                <em :class="Math.abs(demoPrice - 34.5) < 1.2 ? 'pos' : ''">
+                  {{ Math.abs(demoPrice - 34.5) < 1.2 ? '★ Optimal sweet spot' : 'Peak at $34.50' }}
+                </em>
               </div>
               <div class="fk-cell">
-                <span>Safe Price Limits</span>
-                <strong class="pi-mono">$28 – $42</strong>
-                <em>Within your floor &amp; ceiling</em>
+                <span>Est. Daily Volume</span>
+                <strong class="pi-mono">{{ demoUnits }} units</strong>
+                <em>Price-sensitive demand</em>
               </div>
               <div class="fk-cell">
-                <span>Price Experiment</span>
-                <strong>Option B</strong>
-                <em class="pos">Clear winner · 98% conf.</em>
+                <span>Projected Monthly Rev.</span>
+                <strong class="pi-mono">${{ demoMonthlyRev.toLocaleString('en-US') }}</strong>
+                <em :class="demoLift >= 0 ? 'pos' : 'warn'">
+                  {{ demoLift >= 0 ? '+' : '' }}{{ demoLift }}% vs $29 baseline
+                </em>
               </div>
               <div class="fk-cell">
-                <span>Inventory Watch</span>
-                <strong class="pi-mono">2 Items Low</strong>
-                <em class="warn">Restock suggested</em>
+                <span>Gross Margin</span>
+                <strong class="pi-mono">{{ demoMargin }}%</strong>
+                <em class="pos">Unit cost $16.00</em>
+              </div>
+            </div>
+
+            <!-- Interactive Slider Bar -->
+            <div class="sim-bar">
+              <div class="sim-bar-top">
+                <div>
+                  <strong>Espresso Beans (1kg)</strong>
+                  <span class="pi-sku-pill" style="margin-left: 8px">SKU-104</span>
+                </div>
+                <span class="pi-mono sim-limits">Safe Limits: $26.00 – $42.00</span>
+              </div>
+              <input
+                v-model.number="demoPrice"
+                type="range"
+                min="26"
+                max="42"
+                step="0.5"
+                class="sim-slider"
+                aria-label="Simulate product price"
+              />
+              <div class="sim-ticks pi-mono">
+                <span>$26</span><span>$30</span><span class="peak">$34.50 (Optimal)</span><span>$38</span><span>$42</span>
               </div>
             </div>
 
@@ -103,89 +160,94 @@
               <div class="frame-card">
                 <div class="fc-head">
                   <div>
-                    <strong>Revenue by Price Point</strong>
-                    <span>Espresso Beans (1kg)</span>
+                    <strong>Revenue Curve</strong>
+                    <span>Live projection across your price floor &amp; ceiling</span>
                   </div>
-                  <span class="fc-pill pi-mono">Peak at $34.50</span>
                 </div>
-                <svg viewBox="0 0 400 132" class="fc-svg" aria-hidden="true">
+                <svg viewBox="0 0 400 124" class="fc-svg" aria-hidden="true">
                   <defs>
-                    <linearGradient id="heroCurveGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#0d6e52" stop-opacity="0.18" />
-                      <stop offset="100%" stop-color="#0d6e52" stop-opacity="0.0" />
+                    <linearGradient id="yuktiHeroGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
+                      <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
                     </linearGradient>
                   </defs>
-                  <line x1="12" y1="32" x2="388" y2="32" stroke="rgba(12,17,15,0.05)" />
-                  <line x1="12" y1="72" x2="388" y2="72" stroke="rgba(12,17,15,0.05)" />
-                  <line x1="12" y1="112" x2="388" y2="112" stroke="rgba(12,17,15,0.06)" />
+                  <line x1="16" y1="28" x2="384" y2="28" stroke="currentColor" stroke-opacity="0.07" />
+                  <line x1="16" y1="68" x2="384" y2="68" stroke="currentColor" stroke-opacity="0.07" />
+                  <line x1="16" y1="108" x2="384" y2="108" stroke="currentColor" stroke-opacity="0.09" />
                   <path
-                    d="M 12 104 C 82 88, 148 26, 218 20 C 282 16, 336 62, 388 92 L 388 118 L 12 118 Z"
-                    fill="url(#heroCurveGrad)"
+                    d="M 16 96 C 88 78, 150 22, 212 18 C 278 14, 332 60, 384 90 L 384 114 L 16 114 Z"
+                    fill="url(#yuktiHeroGrad)"
                   />
                   <path
-                    d="M 12 104 C 82 88, 148 26, 218 20 C 282 16, 336 62, 388 92"
+                    d="M 16 96 C 88 78, 150 22, 212 18 C 278 14, 332 60, 384 90"
                     fill="none"
-                    stroke="#0d6e52"
-                    stroke-width="2.2"
+                    stroke="#10b981"
+                    stroke-width="2.5"
                     stroke-linecap="round"
                   />
-                  <line x1="218" y1="20" x2="218" y2="118" stroke="#0d6e52" stroke-dasharray="3 3" stroke-opacity="0.45" />
-                  <circle cx="218" cy="20" r="4.5" fill="#0d6e52" stroke="#ffffff" stroke-width="2" />
+                  <line :x1="markerX" y1="14" :x2="markerX" y2="114" stroke="#10b981" stroke-dasharray="3 3" stroke-opacity="0.6" />
+                  <circle :cx="markerX" :cy="markerY" r="5.5" fill="#10b981" stroke="#090b10" stroke-width="2" />
                 </svg>
-                <div class="fc-axis pi-mono">
-                  <span>$28</span><span>$31</span><span class="active">$34.50</span><span>$38</span><span>$42</span>
-                </div>
               </div>
 
               <div class="frame-card">
                 <div class="fc-head">
                   <div>
-                    <strong>AI Business Advisor</strong>
-                    <span>Grounded in your live numbers</span>
+                    <strong>Yukti AI Advisor</strong>
+                    <span>Accessible from any page via ⌘J</span>
                   </div>
                 </div>
                 <div class="fc-chat">
                   <div class="fc-msg user">Why did revenue jump last month?</div>
                   <div class="fc-msg bot">
-                    Revenue grew <strong>+14.2%</strong> (+$6,080), driven by higher unit volume on
-                    <strong>Espresso Beans</strong> and your Option B price rollout.
+                    Revenue rose <strong>+14.2%</strong> (+$6,080), driven by higher volume on
+                    <strong>Espresso Beans</strong> and your Option B price experiment.
                   </div>
                   <div class="fc-approve">
-                    <span>Apply $34.50 to Espresso Beans?</span>
-                    <span class="fc-approve-btn">Approve</span>
+                    <span>Apply ${{ demoPrice.toFixed(2) }} to Espresso Beans?</span>
+                    <span class="fc-approve-btn" @click="router.push({ name: 'login' })">Approve →</span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </section>
+      </Motion>
 
-      <!-- Hairline Bento Grid -->
+      <!-- Capabilities Bento -->
       <section id="capabilities" class="bento-section">
         <div class="section-intro">
-          <span class="kicker">Capabilities</span>
-          <h2>Every decision connected: price, stock, and proof.</h2>
+          <span class="kicker">Platform Capabilities</span>
+          <h2>Every lever of margin &amp; inventory, connected.</h2>
         </div>
 
         <div class="bento-grid">
-          <article v-for="feature in features" :key="feature.title" class="bento-cell">
+          <Motion
+            v-for="(feature, idx) in features"
+            :key="feature.title"
+            as="article"
+            class="bento-cell"
+            :initial="{ opacity: 0, y: 14 }"
+            :while-in-view="{ opacity: 1, y: 0 }"
+            :viewport="{ once: true }"
+            :transition="{ duration: 0.3, delay: idx * 0.05 }"
+          >
             <div class="bento-icon">
-              <n-icon><component :is="feature.icon" /></n-icon>
+              <component :is="feature.icon" :size="18" />
             </div>
             <h3>{{ feature.title }}</h3>
             <p>{{ feature.description }}</p>
-          </article>
+          </Motion>
         </div>
       </section>
 
-      <!-- Editorial 3-Step Strip -->
+      <!-- 3-Step Workflow -->
       <section id="workflow" class="steps-panel pi-surface">
         <div class="steps-intro">
-          <span class="kicker">How it works</span>
-          <h2>From order history to an approved price in minutes.</h2>
+          <span class="kicker">How Yukti Works</span>
+          <h2>From order CSV to approved prices in minutes.</h2>
           <p>
-            Invite warehouse or store staff with dedicated logins—they handle restocking and order entry while unit costs and profit margins stay private to owners.
+            Invite warehouse or store staff with dedicated logins—they handle restocking and order entry while unit costs, margins, and price approvals stay owner-only.
           </p>
         </div>
 
@@ -203,9 +265,7 @@
 
     <footer class="pub-footer">
       <div class="pub-footer-inner">
-        <div class="footer-brand">
-          <YuktiLogo size="sm" />
-        </div>
+        <YuktiLogo size="sm" />
         <span class="footer-copy">Yukti — Smart Pricing, Inventory &amp; Demand Intelligence</span>
       </div>
     </footer>
@@ -213,66 +273,95 @@
 </template>
 
 <script setup>
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { NIcon } from 'naive-ui'
-import YuktiLogo from '@/components/YuktiLogo.vue'
+import { Motion } from 'motion-v'
 import {
-  AnalyticsOutline,
-  ArrowForwardOutline,
-  ChatbubblesOutline,
-  DocumentTextOutline,
-  FlaskOutline,
-  LayersOutline,
-  ShieldCheckmarkOutline,
-} from '@vicons/ionicons5'
+  ArrowRight,
+  Boxes,
+  FileSpreadsheet,
+  FlaskConical,
+  Moon,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  TrendingUp,
+} from 'lucide-vue-next'
+import YuktiLogo from '@/components/YuktiLogo.vue'
+import { useUiStore } from '@/stores/ui'
 
 const router = useRouter()
+const uiStore = useUiStore()
+
+const demoPrice = ref(34.5)
+
+const demoUnits = computed(() => {
+  const diff = demoPrice.value - 26
+  return Math.max(18, Math.round(68 - diff * 2.35))
+})
+
+const demoMonthlyRev = computed(() => Math.round(demoPrice.value * demoUnits.value * 30))
+
+const baselineRev = Math.round(29 * Math.round(68 - (29 - 26) * 2.35) * 30)
+const demoLift = computed(() => (((demoMonthlyRev.value - baselineRev) / baselineRev) * 100).toFixed(1))
+const demoMargin = computed(() => Math.round(((demoPrice.value - 16) / demoPrice.value) * 100))
+
+const markerX = computed(() => {
+  const ratio = (demoPrice.value - 26) / (42 - 26)
+  return Math.round(16 + ratio * (384 - 16))
+})
+
+const markerY = computed(() => {
+  const norm = (demoPrice.value - 34.5) / 8.5
+  return Math.round(18 + norm * norm * 74)
+})
 
 const features = [
   {
-    icon: AnalyticsOutline,
-    title: 'Smart Demand Forecasting',
-    description: 'Understands how price changes, seasons, and holidays affect unit sales across every SKU.',
+    icon: TrendingUp,
+    title: 'Interactive Price Simulator',
+    description: 'Drag any SKU’s price across your safe floor and ceiling to inspect projected units, revenue, and margin live.',
   },
   {
-    icon: LayersOutline,
+    icon: Boxes,
     title: 'Stock-Aware Pricing',
-    description: 'Monitors days of stock remaining, flags items before they run out, and protects margin when stock is tight.',
+    description: 'Monitors days of stock remaining with visual gauges, flags low items early, and protects margin when stock tightens.',
   },
   {
-    icon: FlaskOutline,
-    title: 'Live Price Experiments',
-    description: 'Compare Option A against Option B on real orders and see when a clear winner emerges.',
+    icon: FlaskConical,
+    title: 'Option A / B Experiments',
+    description: 'Test challenger prices on live orders and track revenue lift with plain-English confidence indicators.',
   },
   {
-    icon: ChatbubblesOutline,
-    title: 'AI Business Advisor',
-    description: 'Ask plain-English questions about sales drivers or stock risks—and approve suggested actions in one click.',
+    icon: Sparkles,
+    title: 'Global AI Copilot (⌘J)',
+    description: 'Slide open Yukti AI Advisor on any screen to decompose revenue shifts, spot anomalies, and approve price updates.',
   },
   {
-    icon: DocumentTextOutline,
-    title: 'Automated Briefings & PDFs',
-    description: 'Schedule daily, weekly, or monthly executive summaries delivered straight to your inbox with PDF exports.',
+    icon: FileSpreadsheet,
+    title: 'Executive Briefings & PDFs',
+    description: 'Automate daily, weekly, or monthly email digests with trend bars and one-click PDF exports.',
   },
   {
-    icon: ShieldCheckmarkOutline,
-    title: 'Owner & Staff Permissions',
-    description: 'Share operational access with staff while keeping unit costs, profit figures, and price changes owner-only.',
+    icon: ShieldCheck,
+    title: 'Role-Scoped Team Access',
+    description: 'Empower staff to log orders and restock inventory while automatically redacting costs and profit margins.',
   },
 ]
 
 const steps = [
   {
-    title: 'Import your catalog & orders',
-    detail: 'Upload a CSV or log sales directly alongside your minimum and maximum price limits.',
+    title: 'Import your catalog & order history',
+    detail: 'Upload a CSV or log purchases directly alongside your minimum and maximum price limits.',
   },
   {
-    title: 'Review price & stock recommendations',
-    detail: 'Inspect projected revenue curves, days of stock remaining, and suggested restock quantities.',
+    title: 'Simulate & compare price points',
+    detail: 'Use interactive ECharts curves and live sliders to find the highest-earning price per SKU.',
   },
   {
-    title: 'Approve prices & track real lift',
-    detail: 'Roll out new prices with one click or validate them first with a side-by-side price experiment.',
+    title: 'Approve prices & verify lift',
+    detail: 'Apply new prices in one click or validate them first with a live Option A vs. Option B experiment.',
   },
 ]
 </script>
@@ -287,15 +376,15 @@ const steps = [
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(250, 250, 249, 0.86);
-  backdrop-filter: blur(12px);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--hairline);
 }
 
 .pub-nav {
-  max-width: 1200px;
+  max-width: 1220px;
   margin: 0 auto;
-  height: 60px;
+  height: 62px;
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -307,39 +396,12 @@ const steps = [
   border: 0;
   background: transparent;
   padding: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
   cursor: pointer;
-}
-
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--brand);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-}
-
-.brand-mark.sm {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-}
-
-.brand-title {
-  font-family: var(--font-display);
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
 }
 
 .pub-links {
   display: flex;
-  gap: 26px;
+  gap: 28px;
 }
 
 .pub-links a {
@@ -359,40 +421,58 @@ const steps = [
   gap: 8px;
 }
 
+.theme-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.theme-btn:hover {
+  border-color: var(--hairline-strong);
+  color: var(--ink);
+}
+
 .btn-text {
   border: 0;
   background: transparent;
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 550;
-  padding: 7px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .btn-text:hover {
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
   color: var(--ink);
 }
 
 .btn-solid {
-  border: 0;
-  background: var(--brand);
+  border: 1px solid var(--brand);
+  background: var(--brand-solid);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
-  padding: 8px 14px;
+  padding: 8px 15px;
   border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(13, 110, 82, 0.2);
-  transition: background 0.14s, transform 0.14s;
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.25);
+  transition: all 0.15s ease;
 }
 
 .btn-solid:hover {
-  background: var(--brand-hover);
+  background: var(--brand);
+  transform: translateY(-1px);
 }
 
 .btn-subtle {
@@ -401,10 +481,10 @@ const steps = [
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
-  padding: 8px 14px;
+  padding: 8px 15px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: border-color 0.14s, background 0.14s;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 .btn-subtle:hover {
@@ -412,21 +492,21 @@ const steps = [
 }
 
 .btn-lg {
-  height: 42px;
-  padding: 0 18px;
-  font-size: 13.5px;
+  height: 44px;
+  padding: 0 20px;
+  font-size: 14px;
 }
 
 .pub-container {
-  max-width: 1200px;
+  max-width: 1220px;
   margin: 0 auto;
-  padding: 0 24px 88px;
+  padding: 0 24px 92px;
 }
 
 .hero {
-  max-width: 760px;
+  max-width: 820px;
   margin: 0 auto;
-  padding: 72px 0 48px;
+  padding: 76px 0 48px;
   text-align: center;
 }
 
@@ -434,77 +514,89 @@ const steps = [
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--hairline-strong);
   box-shadow: var(--shadow-xs);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--ink-2);
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
-.eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--brand);
-}
-
-.hero h1 {
-  font-size: clamp(36px, 5.2vw, 56px);
+.hero-title {
+  font-size: clamp(38px, 5.6vw, 62px);
   font-weight: 800;
-  line-height: 1.06;
-  letter-spacing: -0.04em;
+  line-height: 1.05;
+  letter-spacing: -0.042em;
+}
+
+.hero-grad {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .hero-lead {
-  max-width: 590px;
-  margin: 18px auto 0;
-  font-size: 16px;
+  max-width: 620px;
+  margin: 20px auto 0;
+  font-size: 16.5px;
   line-height: 1.65;
   color: var(--ink-2);
 }
 
 .hero-ctas {
-  margin-top: 28px;
+  margin-top: 30px;
   display: flex;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-/* App Frame Preview */
+/* Interactive Frame */
 .app-frame {
   background: var(--surface);
   border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
+  border-radius: 20px;
   box-shadow: var(--shadow-lg);
   display: grid;
-  grid-template-columns: 196px 1fr;
+  grid-template-columns: 214px 1fr;
   overflow: hidden;
-  margin-bottom: 88px;
+  margin-bottom: 92px;
 }
 
 .frame-rail {
   background: var(--bg-subtle);
   border-right: 1px solid var(--hairline);
-  padding: 14px 10px;
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
 .frame-brand {
+  padding: 0 4px 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.frame-cmd {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  color: var(--ink-3);
+  font-size: 11px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 2px 6px 10px;
-  border-bottom: 1px solid var(--hairline);
-  font-family: var(--font-display);
-  font-size: 12.5px;
-  font-weight: 700;
+  gap: 6px;
+}
+
+.frame-cmd kbd {
+  margin-left: auto;
+  font-size: 9.5px;
 }
 
 .frame-group {
@@ -515,7 +607,9 @@ const steps = [
 
 .fg-lbl {
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--ink-4);
   padding: 0 8px 4px;
 }
@@ -523,15 +617,15 @@ const steps = [
 .fg-item {
   font-size: 12px;
   color: var(--ink-2);
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 7px 9px;
+  border-radius: 7px;
 }
 
 .fg-item.active {
-  background: var(--surface);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(12, 17, 15, 0.05), 0 0 0 1px var(--hairline);
 }
 
 .frame-stage {
@@ -541,7 +635,7 @@ const steps = [
 }
 
 .frame-topbar {
-  height: 44px;
+  height: 46px;
   padding: 0 20px;
   border-bottom: 1px solid var(--hairline);
   display: flex;
@@ -555,20 +649,21 @@ const steps = [
   color: var(--ink);
 }
 
-.frame-chip {
+.interactive-badge {
   font-size: 11px;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
   background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
   color: var(--brand);
 }
 
 .frame-body {
-  padding: 18px 20px 20px;
+  padding: 18px 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .frame-kpis {
@@ -576,43 +671,63 @@ const steps = [
   grid-template-columns: repeat(4, 1fr);
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
 .fk-cell {
-  padding: 13px 15px;
+  padding: 14px 16px;
   border-right: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
-.fk-cell:last-child {
-  border-right: 0;
+.fk-cell:last-child { border-right: 0; }
+.fk-cell span { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); font-weight: 600; }
+.fk-cell strong { font-family: var(--font-display); font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.fk-cell em { font-style: normal; font-size: 11px; color: var(--ink-3); }
+.fk-cell em.pos { color: var(--pos); font-weight: 600; }
+.fk-cell em.warn { color: var(--warn); font-weight: 600; }
+
+.sim-bar {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 14px 18px;
 }
 
-.fk-cell span {
-  font-size: 11px;
+.sim-bar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.sim-limits {
+  font-size: 11.5px;
   color: var(--ink-3);
-  font-weight: 550;
 }
 
-.fk-cell strong {
-  font-family: var(--font-display);
-  font-size: 19px;
+.sim-slider {
+  width: 100%;
+  accent-color: #10b981;
+  cursor: pointer;
+}
+
+.sim-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+
+.sim-ticks .peak {
+  color: var(--brand);
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
-
-.fk-cell em {
-  font-style: normal;
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.fk-cell em.pos { color: var(--pos); font-weight: 550; }
-.fk-cell em.warn { color: var(--warn); font-weight: 550; }
 
 .frame-split {
   display: grid;
@@ -623,14 +738,11 @@ const steps = [
 .frame-card {
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 15px 16px;
 }
 
 .fc-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
   margin-bottom: 10px;
 }
 
@@ -644,32 +756,11 @@ const steps = [
   color: var(--ink-3);
 }
 
-.fc-pill {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--brand-soft);
-  color: var(--brand) !important;
-}
-
 .fc-svg {
   width: 100%;
   height: 116px;
   display: block;
-}
-
-.fc-axis {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10.5px;
-  color: var(--ink-4);
-  margin-top: 4px;
-}
-
-.fc-axis .active {
-  color: var(--brand);
-  font-weight: 700;
+  color: var(--ink);
 }
 
 .fc-chat {
@@ -681,18 +772,18 @@ const steps = [
 
 .fc-msg {
   padding: 8px 11px;
-  border-radius: 8px;
+  border-radius: 9px;
   line-height: 1.45;
 }
 
 .fc-msg.user {
   align-self: flex-end;
-  background: var(--ink);
+  background: var(--brand-solid);
   color: #ffffff;
 }
 
 .fc-msg.bot {
-  background: var(--bg-canvas);
+  background: var(--bg-subtle);
   border: 1px solid var(--hairline);
   color: var(--ink);
 }
@@ -701,8 +792,8 @@ const steps = [
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 7px 10px;
-  border-radius: 7px;
+  padding: 8px 11px;
+  border-radius: 8px;
   background: var(--brand-soft);
   border: 1px solid var(--brand-border);
   font-size: 11.5px;
@@ -712,88 +803,53 @@ const steps = [
 .fc-approve-btn {
   padding: 3px 9px;
   border-radius: 5px;
-  background: var(--brand);
+  background: var(--brand-solid);
   color: #ffffff;
   font-size: 11px;
+  cursor: pointer;
 }
 
-/* Hairline Bento Grid */
-.bento-section {
-  margin-bottom: 72px;
-}
-
-.section-intro {
-  max-width: 560px;
-  margin-bottom: 26px;
-}
-
-.kicker {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--brand);
-  margin-bottom: 6px;
-}
-
-.section-intro h2,
-.steps-intro h2 {
-  font-size: 28px;
-  font-weight: 750;
-  line-height: 1.16;
-  letter-spacing: -0.03em;
-}
+/* Bento */
+.bento-section { margin-bottom: 76px; }
+.section-intro { max-width: 560px; margin-bottom: 26px; }
+.kicker { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand); margin-bottom: 6px; }
+.section-intro h2, .steps-intro h2 { font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; }
 
 .bento-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-xs);
+  gap: 14px;
 }
 
 .bento-cell {
-  padding: 26px;
-  border-right: 1px solid var(--hairline);
-  border-bottom: 1px solid var(--hairline);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s, transform 0.16s;
 }
 
-.bento-cell:nth-child(3n) {
-  border-right: 0;
-}
-
-.bento-cell:nth-last-child(-n + 3) {
-  border-bottom: 0;
+.bento-cell:hover {
+  border-color: var(--brand-border);
+  transform: translateY(-2px);
 }
 
 .bento-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--bg-subtle);
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
   color: var(--brand);
   display: grid;
   place-items: center;
-  font-size: 17px;
   margin-bottom: 14px;
 }
 
-.bento-cell h3 {
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
+.bento-cell h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 6px; }
+.bento-cell p { font-size: 13px; line-height: 1.55; color: var(--ink-2); }
 
-.bento-cell p {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-
-/* Steps Panel */
 .steps-panel {
   padding: 36px;
   border-radius: var(--radius-lg);
@@ -802,89 +858,37 @@ const steps = [
   gap: 48px;
 }
 
-.steps-intro p {
-  margin-top: 12px;
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-
-.steps-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-}
-
-.steps-list li {
-  display: flex;
-  gap: 16px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--hairline);
-}
-
+.steps-intro p { margin-top: 12px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
+.steps-list { list-style: none; display: flex; flex-direction: column; }
+.steps-list li { display: flex; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--hairline); }
 .steps-list li:first-child { padding-top: 0; }
 .steps-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 
 .step-idx {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--bg-subtle);
-  color: var(--ink);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 
-.steps-list strong {
-  display: block;
-  font-size: 14px;
-  margin-bottom: 2px;
-}
+.steps-list strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.steps-list p { font-size: 13px; color: var(--ink-2); }
 
-.steps-list p {
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.pub-footer {
-  border-top: 1px solid var(--hairline);
-  background: var(--surface);
-}
-
-.pub-footer-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 18px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.footer-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.footer-copy {
-  font-size: 12px;
-  color: var(--ink-3);
-}
+.pub-footer { border-top: 1px solid var(--hairline); background: var(--bg-subtle); }
+.pub-footer-inner { max-width: 1220px; margin: 0 auto; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.footer-copy { font-size: 12px; color: var(--ink-3); }
 
 @media (max-width: 960px) {
   .app-frame { grid-template-columns: 1fr; }
   .frame-rail, .pub-links { display: none; }
   .frame-kpis { grid-template-columns: 1fr 1fr; }
   .frame-split, .bento-grid, .steps-panel { grid-template-columns: 1fr; }
-  .bento-cell { border-right: 0 !important; border-bottom: 1px solid var(--hairline) !important; }
-  .bento-cell:last-child { border-bottom: 0 !important; }
 }
 </style>

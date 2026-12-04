@@ -5,15 +5,18 @@
     subtitle="Record customer purchases, import historical CSVs, and mark holidays or store closures."
   >
     <template #actions>
-      <n-button @click="ordersStore.downloadTemplate()">
-        <template #icon><n-icon><DownloadOutline /></n-icon></template>
+      <n-button secondary @click="ordersStore.downloadTemplate()">
+        <template #icon><Download :size="14" /></template>
         CSV Template
       </n-button>
-      <n-button @click="showImport = !showImport">
-        <template #icon><n-icon><CloudUploadOutline /></n-icon></template>
+      <n-button secondary @click="showImport = !showImport">
+        <template #icon><UploadCloud :size="14" /></template>
         Import CSV
       </n-button>
-      <n-button type="primary" @click="showOrderForm = true">+ New Order</n-button>
+      <n-button type="primary" @click="showOrderForm = true">
+        <template #icon><Plus :size="15" /></template>
+        New Order
+      </n-button>
     </template>
 
     <KpiStrip :items="kpiItems" />
@@ -30,89 +33,92 @@
         <n-button text size="tiny" @click="showImport = false">Close</n-button>
       </div>
       <n-upload accept=".csv" :default-upload="false" @change="handleImport">
-        <n-button size="small">Choose CSV File</n-button>
+        <n-button size="small" type="primary" secondary>Choose CSV File</n-button>
       </n-upload>
-      <div v-if="importResult" class="pi-banner info" style="margin-top: 12px; margin-bottom: 0">
-        <span>
-          Imported <strong>{{ importResult.orders_created }}</strong> order(s)
-          <template v-if="importResult.errors?.length"> · {{ importResult.errors.join(' · ') }}</template>
-        </span>
-      </div>
-      <div v-if="importError" class="pi-banner danger" style="margin-top: 12px; margin-bottom: 0">
-        <span>{{ importError }}</span>
-      </div>
     </div>
 
     <!-- Main Tabbed Surface -->
-    <div class="pi-surface">
-      <div class="tabs-bar">
-        <button
-          v-for="t in tabItems"
-          :key="t.key"
-          class="tab-btn"
-          :class="{ active: activeTab === t.key }"
-          @click="activeTab = t.key"
-        >
-          {{ t.label }}
-        </button>
-      </div>
+    <Motion
+      :initial="{ opacity: 0, y: 10 }"
+      :animate="{ opacity: 1, y: 0 }"
+      :transition="{ duration: 0.28 }"
+    >
+      <div class="pi-surface">
+        <div class="tabs-bar">
+          <button
+            v-for="t in tabItems"
+            :key="t.key"
+            class="tab-btn"
+            :class="{ active: activeTab === t.key }"
+            @click="activeTab = t.key"
+          >
+            {{ t.label }}
+          </button>
+        </div>
 
-      <!-- Recent Orders -->
-      <div v-if="activeTab === 'orders'">
-        <n-data-table
-          :columns="orderColumns"
-          :data="orders"
-          :pagination="{ pageSize: 18 }"
-          :bordered="false"
-          :striped="true"
-        />
-      </div>
+        <!-- Recent Orders -->
+        <div v-if="activeTab === 'orders'">
+          <n-data-table
+            :columns="orderColumns"
+            :data="orders"
+            :pagination="{ pageSize: 18 }"
+            :bordered="false"
+            :striped="true"
+          />
+        </div>
 
-      <!-- Sales Analytics -->
-      <div v-else-if="activeTab === 'analytics'" style="padding: 20px 24px">
-        <div class="pi-section-head">
-          <div>
-            <h2 class="pi-section-title">Sales Over Time</h2>
-            <p class="pi-section-sub">Aggregated order totals by period</p>
+        <!-- Sales Analytics (ECharts) -->
+        <div v-else-if="activeTab === 'analytics'" style="padding: 20px 24px">
+          <div class="pi-section-head">
+            <div>
+              <h2 class="pi-section-title">Sales Over Time</h2>
+              <p class="pi-section-sub">Aggregated order totals by period</p>
+            </div>
+            <div class="seg-group">
+              <button
+                v-for="g in ['daily', 'weekly', 'monthly']"
+                :key="g"
+                class="seg-btn"
+                :class="{ active: granularity === g }"
+                @click="changeGranularity(g)"
+              >
+                {{ g.charAt(0).toUpperCase() + g.slice(1) }}
+              </button>
+            </div>
           </div>
-          <n-radio-group v-model:value="granularity" size="small" @update:value="fetchAggregated">
-            <n-radio-button value="daily">Daily</n-radio-button>
-            <n-radio-button value="weekly">Weekly</n-radio-button>
-            <n-radio-button value="monthly">Monthly</n-radio-button>
-          </n-radio-group>
+          <YuktiChart :option="salesChartOption" height="305px" />
         </div>
-        <div style="height: 300px"><canvas ref="chartCanvas"></canvas></div>
-      </div>
 
-      <!-- By Product -->
-      <div v-else-if="activeTab === 'products'">
-        <n-data-table :columns="productColumns" :data="byProduct" :bordered="false" :striped="true" />
-      </div>
-
-      <!-- Customers -->
-      <div v-else-if="activeTab === 'customers'">
-        <n-data-table :columns="customerColumns" :data="customers" :bordered="false" :striped="true" />
-      </div>
-
-      <!-- Business Calendar -->
-      <div v-else-if="activeTab === 'calendar'" style="padding: 20px 24px">
-        <div style="margin-bottom: 16px">
-          <h2 class="pi-section-title">Holidays, Festivals &amp; Store Closures</h2>
-          <p class="pi-section-sub">
-            Closed days are skipped during nightly accuracy checks; holidays and festivals help explain demand spikes.
-          </p>
+        <!-- By Product -->
+        <div v-else-if="activeTab === 'products'">
+          <n-data-table :columns="productColumns" :data="byProduct" :bordered="false" :striped="true" />
         </div>
-        <div v-if="authStore.canManage" class="calendar-form">
-          <n-input v-model:value="calendarForm.date" placeholder="YYYY-MM-DD" style="width: 150px" />
-          <n-checkbox v-model:checked="calendarForm.is_closed">Closed</n-checkbox>
-          <n-checkbox v-model:checked="calendarForm.is_holiday">Holiday</n-checkbox>
-          <n-checkbox v-model:checked="calendarForm.is_festival">Festival</n-checkbox>
-          <n-input v-model:value="calendarForm.note" placeholder="Optional note (e.g. Summer Sale)" style="flex: 1; min-width: 180px" />
-          <n-button type="primary" @click="saveCalendar">Save Date</n-button>
+
+        <!-- Customers -->
+        <div v-else-if="activeTab === 'customers'">
+          <n-data-table :columns="customerColumns" :data="customers" :bordered="false" :striped="true" />
         </div>
-        <n-data-table :columns="calendarColumns" :data="calendarEntries" :bordered="false" :striped="true" size="small" />
+
+        <!-- Business Calendar -->
+        <div v-else-if="activeTab === 'calendar'" style="padding: 20px 24px">
+          <div style="margin-bottom: 16px">
+            <h2 class="pi-section-title">Holidays, Festivals &amp; Store Closures</h2>
+            <p class="pi-section-sub">
+              Closed days are skipped during nightly accuracy checks; holidays and festivals help explain demand spikes.
+            </p>
+          </div>
+          <div v-if="authStore.canManage" class="calendar-form">
+            <n-input v-model:value="calendarForm.date" placeholder="YYYY-MM-DD" style="width: 150px" />
+            <n-checkbox v-model:checked="calendarForm.is_closed">Closed</n-checkbox>
+            <n-checkbox v-model:checked="calendarForm.is_holiday">Holiday</n-checkbox>
+            <n-checkbox v-model:checked="calendarForm.is_festival">Festival</n-checkbox>
+            <n-input v-model:value="calendarForm.note" placeholder="Optional note (e.g. Diwali Sale)" style="flex: 1; min-width: 180px" />
+            <n-button type="primary" @click="saveCalendar">Save Date</n-button>
+          </div>
+          <n-data-table :columns="calendarColumns" :data="calendarEntries" :bordered="false" :striped="true" size="small" />
+        </div>
       </div>
-    </div>
+    </Motion>
 
     <!-- New Order Modal -->
     <n-modal v-model:show="showOrderForm" preset="card" title="Record New Order" style="width: 680px; max-height: 90vh; overflow-y: auto">
@@ -200,10 +206,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed, watch, h, nextTick } from 'vue'
-import { useAuthStore } from '@/stores/auth'
-import { useOrdersStore } from '@/stores/orders'
-import { useProductsStore } from '@/stores/products'
+import { ref, onMounted, computed, watch, h } from 'vue'
+import { Motion } from 'motion-v'
+import { toast } from 'vue-sonner'
+import { Download, Plus, UploadCloud } from 'lucide-vue-next'
 import {
   NAlert,
   NButton,
@@ -216,20 +222,20 @@ import {
   NForm,
   NFormItemGi,
   NGrid,
-  NIcon,
   NInput,
   NInputNumber,
   NModal,
   NPopconfirm,
-  NRadioButton,
-  NRadioGroup,
   NSelect,
   NTag,
   NUpload,
 } from 'naive-ui'
-import { CloudUploadOutline, DownloadOutline } from '@vicons/ionicons5'
+import { useAuthStore } from '@/stores/auth'
+import { useOrdersStore } from '@/stores/orders'
+import { useProductsStore } from '@/stores/products'
 import AppShell from '@/components/AppShell.vue'
 import KpiStrip from '@/components/KpiStrip.vue'
+import YuktiChart from '@/components/YuktiChart.vue'
 import api from '@/services/api'
 
 const authStore = useAuthStore()
@@ -251,10 +257,6 @@ const showDetail = ref(false)
 const selectedOrder = ref(null)
 const submitting = ref(false)
 const orderError = ref(null)
-const importResult = ref(null)
-const importError = ref(null)
-const chartCanvas = ref(null)
-let chartInstance = null
 
 const tabItems = [
   { key: 'orders', label: 'Recent Orders' },
@@ -309,6 +311,40 @@ const kpiItems = computed(() => {
   return items
 })
 
+const salesChartOption = computed(() => {
+  const showProfit = !authStore.isEmployee && aggregated.value.some((d) => d.profit != null)
+  const series = [
+    {
+      name: 'Revenue ($)',
+      type: 'bar',
+      barMaxWidth: 28,
+      data: aggregated.value.map((d) => Number(d.revenue || 0)),
+      itemStyle: { color: '#10b981', borderRadius: [5, 5, 0, 0] },
+    },
+  ]
+  if (showProfit) {
+    series.push({
+      name: 'Net Profit ($)',
+      type: 'bar',
+      barMaxWidth: 28,
+      data: aggregated.value.map((d) => Number(d.profit || 0)),
+      itemStyle: { color: '#6366f1', borderRadius: [5, 5, 0, 0] },
+    })
+  }
+  return {
+    legend: showProfit ? { show: true } : undefined,
+    xAxis: {
+      type: 'category',
+      data: aggregated.value.map((d) => d.period),
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { formatter: (v) => `$${Number(v).toLocaleString()}` },
+    },
+    series,
+  }
+})
+
 const productOptions = computed(() =>
   products.value.map((p) => ({ label: `${p.product_name} (${p.product_id})`, value: p.product_id }))
 )
@@ -354,7 +390,7 @@ const orderColumns = computed(() => {
     key: 'actions',
     align: 'right',
     render: (r) => h('div', { style: 'display:flex;justify-content:flex-end;gap:6px' }, [
-      h(NButton, { size: 'tiny', onClick: () => { selectedOrder.value = r; showDetail.value = true } }, { default: () => 'Details' }),
+      h(NButton, { size: 'tiny', secondary: true, onClick: () => { selectedOrder.value = r; showDetail.value = true } }, { default: () => 'Details' }),
       authStore.canManage
         ? h(NPopconfirm, { onPositiveClick: () => deleteOrder(r.order_id) }, {
             default: () => 'Delete this order?',
@@ -400,9 +436,9 @@ const calendarColumns = computed(() => {
       title: 'Type',
       key: 'flags',
       render: (r) => h('div', { style: 'display:flex;gap:6px' }, [
-        r.is_closed ? h(NTag, { type: 'error', size: 'small' }, { default: () => 'Closed' }) : null,
-        r.is_holiday ? h(NTag, { type: 'warning', size: 'small' }, { default: () => 'Holiday' }) : null,
-        r.is_festival ? h(NTag, { type: 'info', size: 'small' }, { default: () => 'Festival' }) : null,
+        r.is_closed ? h(NTag, { type: 'error', size: 'small', round: true }, { default: () => 'Closed' }) : null,
+        r.is_holiday ? h(NTag, { type: 'warning', size: 'small', round: true }, { default: () => 'Holiday' }) : null,
+        r.is_festival ? h(NTag, { type: 'info', size: 'small', round: true }, { default: () => 'Festival' }) : null,
       ]),
     },
     { title: 'Note', key: 'note', render: (r) => r.note || '—' },
@@ -451,6 +487,7 @@ async function submitOrder() {
       is_promotion: orderForm.value.is_promotion,
       line_items: validItems,
     })
+    toast.success('Order recorded')
     orders.value = await ordersStore.fetchOrders()
     summary.value = await ordersStore.fetchSummary()
     showOrderForm.value = false
@@ -473,71 +510,29 @@ async function deleteOrder(orderId) {
   await ordersStore.deleteOrder(orderId)
   orders.value = orders.value.filter((o) => o.order_id !== orderId)
   summary.value = await ordersStore.fetchSummary()
+  toast.success('Order deleted')
 }
 
 async function handleImport(data) {
   const file = data.file.file
-  importError.value = null
-  importResult.value = null
   try {
-    importResult.value = await ordersStore.importCSV(file)
+    const res = await ordersStore.importCSV(file)
+    toast.success(`Imported ${res.orders_created} order(s) from CSV`)
     orders.value = await ordersStore.fetchOrders()
     summary.value = await ordersStore.fetchSummary()
   } catch (err) {
-    importError.value = err.response?.data?.detail || 'Import failed'
+    toast.error(err.response?.data?.detail || 'CSV import failed')
   }
+}
+
+async function changeGranularity(g) {
+  granularity.value = g
+  await fetchAggregated()
 }
 
 async function fetchAggregated() {
   const res = await api.get(`/orders/aggregated?granularity=${granularity.value}`)
-  aggregated.value = res.data
-  await nextTick()
-  drawChart()
-}
-
-function drawChart() {
-  if (!chartCanvas.value || !aggregated.value.length) return
-  import('chart.js').then(({ Chart, registerables }) => {
-    Chart.register(...registerables)
-    const existing = Chart.getChart(chartCanvas.value)
-    if (existing) existing.destroy()
-
-    const datasets = [
-      {
-        label: 'Revenue ($)',
-        data: aggregated.value.map((d) => d.revenue),
-        backgroundColor: 'rgba(13, 110, 82, 0.78)',
-        borderRadius: 4,
-      },
-    ]
-    if (!authStore.isEmployee && aggregated.value.some((d) => d.profit != null)) {
-      datasets.push({
-        label: 'Profit ($)',
-        data: aggregated.value.map((d) => d.profit),
-        backgroundColor: 'rgba(104, 115, 110, 0.55)',
-        borderRadius: 4,
-      })
-    }
-
-    chartInstance = new Chart(chartCanvas.value, {
-      type: 'bar',
-      data: {
-        labels: aggregated.value.map((d) => d.period),
-        datasets,
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'top', align: 'end', labels: { boxWidth: 10, usePointStyle: true } },
-        },
-        scales: {
-          x: { grid: { display: false } },
-          y: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(12, 17, 15, 0.05)' } },
-        },
-      },
-    })
-  })
+  aggregated.value = res.data || []
 }
 
 async function fetchCalendar() {
@@ -548,11 +543,13 @@ async function fetchCalendar() {
 async function saveCalendar() {
   await api.post('/orders/calendar', calendarForm.value)
   calendarForm.value.note = ''
+  toast.success('Business calendar date saved')
   await fetchCalendar()
 }
 
 async function deleteCalendar(id) {
   await api.delete(`/orders/calendar/${id}`)
+  toast.success('Calendar entry removed')
   await fetchCalendar()
 }
 
@@ -574,13 +571,6 @@ onMounted(async () => {
   summary.value = await ordersStore.fetchSummary()
   products.value = await productsStore.fetchProducts()
 })
-
-onBeforeUnmount(() => {
-  if (chartInstance) {
-    chartInstance.destroy()
-    chartInstance = null
-  }
-})
 </script>
 
 <style scoped>
@@ -594,8 +584,8 @@ onBeforeUnmount(() => {
 
 .tab-btn {
   height: 32px;
-  padding: 0 12px;
-  border-radius: 7px;
+  padding: 0 13px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-2);
@@ -603,7 +593,7 @@ onBeforeUnmount(() => {
   font-weight: 550;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s, color 0.12s;
+  transition: all 0.14s ease;
 }
 
 .tab-btn:hover {
@@ -613,9 +603,35 @@ onBeforeUnmount(() => {
 
 .tab-btn.active {
   background: var(--bg-subtle);
-  border-color: var(--hairline);
+  border-color: var(--brand-border);
   color: var(--ink);
   font-weight: 650;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
+  gap: 2px;
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.seg-btn.active {
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
 }
 
 .line-item-row {

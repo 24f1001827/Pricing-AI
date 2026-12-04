@@ -1,22 +1,28 @@
 <template>
-  <div class="shell">
+  <div class="shell pi-backdrop">
     <AppNav />
 
     <div class="shell-stage">
-      <!-- Sticky Top Workspace Bar -->
       <header class="topbar">
         <div class="topbar-left">
-          <span class="crumb-root">Workspace</span>
+          <span class="crumb-root">Yukti</span>
           <span class="crumb-sep">/</span>
           <span class="crumb-current">{{ section || title }}</span>
         </div>
 
         <div class="topbar-right">
+          <!-- Global Ask Yukti AI Button -->
+          <button class="copilot-btn" @click="uiStore.advisorOpen = true">
+            <Sparkles :size="14" />
+            <span>Ask Yukti</span>
+            <kbd class="pi-mono">⌘J</kbd>
+          </button>
+
+          <!-- Alerts Popover -->
           <n-popover trigger="click" placement="bottom-end" :width="360">
             <template #trigger>
-              <button class="notif-btn" aria-label="Notifications" @click="notifStore.fetchNotifications()">
-                <n-icon size="17"><NotificationsOutline /></n-icon>
-                <span>Alerts</span>
+              <button class="icon-chip" aria-label="Notifications" @click="notifStore.fetchNotifications()">
+                <Bell :size="15" />
                 <span v-if="notifStore.unreadCount > 0" class="notif-pill pi-mono">{{ notifStore.unreadCount }}</span>
               </button>
             </template>
@@ -54,12 +60,28 @@
             </div>
           </n-popover>
 
+          <!-- Theme Toggle -->
+          <button
+            class="icon-chip"
+            :title="uiStore.isDark ? 'Switch to Daylight theme' : 'Switch to Midnight Dark theme'"
+            aria-label="Toggle theme"
+            @click="uiStore.toggleTheme()"
+          >
+            <Sun v-if="uiStore.isDark" :size="15" />
+            <Moon v-else :size="15" />
+          </button>
+
           <span class="role-chip" :class="authStore.role">{{ roleDisplay }}</span>
         </div>
       </header>
 
-      <!-- Main Content Container -->
-      <main class="shell-main">
+      <Motion
+        as="main"
+        class="shell-main"
+        :initial="{ opacity: 0, y: 10 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ duration: 0.28, ease: 'easeOut' }"
+      >
         <div v-if="title" class="shell-header">
           <div class="shell-titles">
             <h1 class="shell-title">{{ title }}</h1>
@@ -71,7 +93,7 @@
         </div>
 
         <slot />
-      </main>
+      </Motion>
     </div>
   </div>
 </template>
@@ -79,10 +101,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { Motion } from 'motion-v'
+import { Bell, Moon, Sparkles, Sun } from 'lucide-vue-next'
+import { NButton, NPopover, NTag } from 'naive-ui'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
-import { NButton, NIcon, NPopover, NTag } from 'naive-ui'
-import { NotificationsOutline } from '@vicons/ionicons5'
+import { useUiStore } from '@/stores/ui'
 import AppNav from '@/components/AppNav.vue'
 
 defineProps({
@@ -94,6 +118,7 @@ defineProps({
 const router = useRouter()
 const authStore = useAuthStore()
 const notifStore = useNotificationsStore()
+const uiStore = useUiStore()
 
 const roleDisplay = computed(() => {
   if (authStore.role === 'admin') return 'Admin'
@@ -106,7 +131,6 @@ const roleDisplay = computed(() => {
 .shell {
   display: flex;
   min-height: 100vh;
-  background: var(--bg-canvas);
 }
 
 .shell-stage {
@@ -117,10 +141,10 @@ const roleDisplay = computed(() => {
 }
 
 .topbar {
-  height: 56px;
+  height: 58px;
   padding: 0 36px;
-  background: rgba(250, 250, 249, 0.86);
-  backdrop-filter: blur(12px);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--hairline);
   display: flex;
   align-items: center;
@@ -154,26 +178,54 @@ const roleDisplay = computed(() => {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
-.notif-btn {
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid var(--hairline);
-  background: var(--surface);
-  color: var(--ink-2);
+.copilot-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: all 0.15s ease;
 }
 
-.notif-btn:hover {
+.copilot-btn:hover {
+  background: var(--brand-solid);
+  color: #ffffff;
+}
+
+.copilot-btn kbd {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.icon-chip {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.icon-chip:hover {
   border-color: var(--hairline-strong);
   color: var(--ink);
 }
@@ -188,26 +240,22 @@ const roleDisplay = computed(() => {
 }
 
 .role-chip {
-  height: 26px;
+  height: 28px;
   padding: 0 9px;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 11px;
   font-weight: 650;
   display: inline-flex;
   align-items: center;
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-
-.role-chip.employee {
   background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
   color: var(--ink-2);
 }
 
 .shell-main {
   flex: 1;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1340px;
   margin: 0 auto;
   padding: 28px 36px 64px;
 }
@@ -222,8 +270,8 @@ const roleDisplay = computed(() => {
 }
 
 .shell-title {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 25px;
+  font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--ink);
   line-height: 1.2;
@@ -247,7 +295,7 @@ const roleDisplay = computed(() => {
 .notif-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
 .notif-empty { padding: 20px 8px; text-align: center; color: var(--ink-3); font-size: 12.5px; }
 .notif-list { overflow-y: auto; max-height: 340px; display: flex; flex-direction: column; gap: 8px; }
-.notif-item { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--bg-canvas); }
+.notif-item { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--bg-subtle); }
 .notif-item.unread { border-color: var(--brand-border); background: var(--surface); }
 .notif-item.critical.unread { border-color: var(--danger-border); }
 .notif-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
@@ -255,14 +303,9 @@ const roleDisplay = computed(() => {
 .notif-msg { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.4; }
 
 @media (max-width: 960px) {
-  .shell {
-    flex-direction: column;
-  }
-  .topbar {
-    padding: 0 18px;
-  }
-  .shell-main {
-    padding: 20px 18px 48px;
-  }
+  .shell { flex-direction: column; }
+  .topbar { padding: 0 16px; }
+  .copilot-btn kbd { display: none; }
+  .shell-main { padding: 20px 16px 48px; }
 }
 </style>

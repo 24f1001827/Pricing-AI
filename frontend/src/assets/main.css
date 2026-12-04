@@ -1,51 +1,99 @@
+@import "tailwindcss";
+
 /* ==========================================================================
-   Pricing Intelligence — Design System (Editorial Precision SaaS)
+   Yukti — Dual-Theme Design System (Obsidian Midnight + Daylight)
    ========================================================================== */
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #090b10;
+  --bg-subtle: #0f131b;
+  --bg-elevated: #141923;
+  --bg-hover: rgba(255, 255, 255, 0.045);
+  --surface: #11151e;
+  --surface-raised: #171c28;
+  --surface-glass: rgba(17, 21, 30, 0.78);
+
+  --ink: #f3f5f8;
+  --ink-2: #b4bcc8;
+  --ink-3: #7c8698;
+  --ink-4: #4f5868;
+
+  --hairline: rgba(255, 255, 255, 0.075);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+
+  --brand: #10b981;
+  --brand-hover: #34d399;
+  --brand-solid: #059669;
+  --brand-soft: rgba(16, 185, 129, 0.12);
+  --brand-border: rgba(16, 185, 129, 0.28);
+  --brand-ring: rgba(16, 185, 129, 0.22);
+
+  --accent-indigo: #6366f1;
+  --accent-indigo-soft: rgba(99, 102, 241, 0.14);
+
+  --pos: #34d399;
+  --pos-soft: rgba(16, 185, 129, 0.14);
+  --warn: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --warn-border: rgba(245, 158, 11, 0.30);
+  --danger: #fb7185;
+  --danger-soft: rgba(244, 63, 94, 0.14);
+  --danger-border: rgba(244, 63, 94, 0.30);
+  --info: #60a5fa;
+  --info-soft: rgba(59, 130, 246, 0.14);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-md: 0 16px 40px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-lg: 0 28px 80px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="light"] {
+  --bg-canvas: #f8fafc;
+  --bg-subtle: #f1f5f9;
+  --bg-elevated: #ffffff;
+  --bg-hover: rgba(15, 23, 42, 0.04);
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.84);
+
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --ink-3: #64748b;
+  --ink-4: #94a3b8;
+
+  --hairline: rgba(15, 23, 42, 0.08);
+  --hairline-strong: rgba(15, 23, 42, 0.15);
+
+  --brand: #059669;
+  --brand-hover: #047857;
+  --brand-solid: #059669;
+  --brand-soft: rgba(5, 150, 105, 0.10);
+  --brand-border: rgba(5, 150, 105, 0.24);
+  --brand-ring: rgba(5, 150, 105, 0.16);
+
+  --accent-indigo: #4f46e5;
+  --accent-indigo-soft: rgba(79, 70, 229, 0.10);
+
+  --pos: #059669;
+  --pos-soft: rgba(5, 150, 105, 0.10);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.10);
+  --warn-border: rgba(217, 119, 6, 0.25);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.10);
+  --danger-border: rgba(225, 29, 72, 0.25);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.10);
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 14px 34px -6px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --shadow-lg: 0 24px 64px -8px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 :root {
-  /* Surfaces */
-  --bg-canvas: #fafaf9;
-  --bg-subtle: #f3f4f2;
-  --bg-hover: #eceee9;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-
-  /* Typography & Ink */
-  --ink: #0c110f;
-  --ink-2: #3b4440;
-  --ink-3: #68736e;
-  --ink-4: #96a19c;
-
-  /* Hairlines & Borders */
-  --hairline: rgba(12, 17, 15, 0.08);
-  --hairline-strong: rgba(12, 17, 15, 0.15);
-
-  /* Brand Accent (Deep Forest Emerald) */
-  --brand: #0d6e52;
-  --brand-hover: #09543e;
-  --brand-soft: #eaf5f0;
-  --brand-border: rgba(13, 110, 82, 0.22);
-  --brand-ring: rgba(13, 110, 82, 0.14);
-
-  /* Semantic Status */
-  --pos: #0d6e52;
-  --pos-soft: #eaf5f0;
-  --warn: #b45309;
-  --warn-soft: #fef7ec;
-  --warn-border: rgba(180, 83, 9, 0.22);
-  --danger: #be123c;
-  --danger-soft: #fff1f2;
-  --danger-border: rgba(190, 18, 60, 0.22);
-  --info: #1d4ed8;
-  --info-soft: #eff6ff;
-
-  /* Legacy aliases for Naive UI & sub-elements */
   --bg: var(--bg-canvas);
   --primary: var(--brand);
   --primary-dark: var(--brand-hover);
@@ -58,26 +106,28 @@
   --text-secondary: var(--ink-2);
   --text-muted: var(--ink-3);
 
-  /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(12, 17, 15, 0.03);
-  --shadow-sm: 0 1px 2px rgba(12, 17, 15, 0.04), 0 4px 12px rgba(12, 17, 15, 0.025);
-  --shadow-md: 0 12px 32px -4px rgba(12, 17, 15, 0.07), 0 2px 6px rgba(12, 17, 15, 0.03);
-  --shadow-lg: 0 24px 64px -8px rgba(12, 17, 15, 0.10), 0 4px 12px rgba(12, 17, 15, 0.04);
-
-  /* Radii & Fonts */
   --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-sm: 9px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
 }
 
 body {
@@ -89,6 +139,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 h1, h2, h3, h4 {
@@ -107,11 +158,24 @@ button {
 }
 
 ::selection {
-  background: #cceadd;
+  background: rgba(16, 185, 129, 0.28);
   color: var(--ink);
 }
 
-/* Shared Utilities */
+/* Custom Sleek Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--hairline-strong);
+  border-radius: 999px;
+}
+
+/* Utilities */
 .pi-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -125,28 +189,27 @@ button {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--bg-subtle);
   border: 1px solid var(--hairline);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--ink-2);
 }
 
-/* Surface Cards */
 .pi-surface {
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .pi-surface-pad {
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   padding: 22px 24px;
 }
 
@@ -173,17 +236,18 @@ button {
   margin: 2px 0 0;
 }
 
-/* Subtle Architectural Backdrop (Shared Pre- and Post-Login) */
+/* Ambient Mesh Backdrop (Consistent Pre- and Post-Login) */
 .pi-backdrop {
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 960px 440px at 50% -120px, rgba(13, 110, 82, 0.065), transparent 70%),
-    linear-gradient(to right, rgba(12, 17, 15, 0.028) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(12, 17, 15, 0.028) 1px, transparent 1px);
-  background-size: 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(ellipse 900px 460px at 22% -10%, rgba(16, 185, 129, 0.13), transparent 68%),
+    radial-gradient(ellipse 760px 400px at 82% -5%, rgba(99, 102, 241, 0.10), transparent 65%),
+    linear-gradient(to right, var(--hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--hairline) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
-/* Banner Callouts */
+/* Callout Banners */
 .pi-banner {
   display: flex;
   align-items: center;
@@ -200,30 +264,30 @@ button {
 .pi-banner.warn {
   background: var(--warn-soft);
   border-color: var(--warn-border);
-  color: #78350f;
+  color: var(--warn);
 }
 
 .pi-banner.info {
   background: var(--brand-soft);
   border-color: var(--brand-border);
-  color: var(--brand-hover);
+  color: var(--brand);
 }
 
 .pi-banner.danger {
   background: var(--danger-soft);
   border-color: var(--danger-border);
-  color: #881337;
+  color: var(--danger);
 }
 
 /* Naive UI Table Refinement */
 .n-data-table .n-data-table-th {
   font-size: 11px !important;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 10px 14px !important;
+  letter-spacing: 0.055em;
+  padding: 11px 16px !important;
 }
 
 .n-data-table .n-data-table-td {
-  padding: 12px 14px !important;
+  padding: 13px 16px !important;
   font-size: 13px;
 }

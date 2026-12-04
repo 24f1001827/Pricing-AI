@@ -1,61 +1,71 @@
 <template>
   <aside class="rail">
     <div class="rail-head">
-      <button class="brand-btn" @click="router.push('/dashboard')" aria-label="Go to Dashboard">
+      <button class="brand-btn" aria-label="Go to Overview" @click="router.push('/dashboard')">
         <YuktiLogo :subtitle="`${roleLabel} Workspace`" />
       </button>
 
       <button class="mobile-menu-btn" aria-label="Toggle menu" @click="mobileOpen = !mobileOpen">
-        <n-icon size="20"><MenuOutline /></n-icon>
+        <Menu :size="19" />
+      </button>
+    </div>
+
+    <!-- Quick Search Command Trigger -->
+    <div class="rail-cmd-wrap">
+      <button class="rail-cmd-btn" @click="uiStore.commandOpen = true">
+        <Search :size="14" />
+        <span>Jump or search…</span>
+        <kbd class="pi-mono">⌘K</kbd>
       </button>
     </div>
 
     <nav class="rail-nav" :class="{ open: mobileOpen }">
       <div class="rail-section">
-        <span class="rail-section-label">Workspace</span>
+        <span class="rail-section-label">Intelligence</span>
         <router-link to="/dashboard" class="rail-link" @click="mobileOpen = false">
-          <n-icon class="rail-icon"><GridOutline /></n-icon>
+          <LayoutDashboard :size="16" class="rail-icon" />
           <span>Overview</span>
         </router-link>
-        <button v-if="latestJobId" class="rail-link rail-link-btn" :class="{ 'router-link-active': isPredictionsRoute }" @click="goToInsights">
-          <n-icon class="rail-icon"><SparklesOutline /></n-icon>
-          <span>Price Insights</span>
+        <button
+          v-if="latestJobId"
+          class="rail-link"
+          :class="{ 'router-link-active': isPredictionsRoute }"
+          @click="goToInsights"
+        >
+          <TrendingUp :size="16" class="rail-icon" />
+          <span>Price Simulator</span>
           <span class="live-dot" title="Active forecast"></span>
         </button>
+        <router-link to="/ab-tests" class="rail-link" @click="mobileOpen = false">
+          <FlaskConical :size="16" class="rail-icon" />
+          <span>Price Experiments</span>
+        </router-link>
+        <router-link to="/reports" class="rail-link" @click="mobileOpen = false">
+          <FileSpreadsheet :size="16" class="rail-icon" />
+          <span>Executive Reports</span>
+        </router-link>
       </div>
 
       <div class="rail-section">
         <span class="rail-section-label">Operations</span>
         <router-link to="/products" class="rail-link" @click="mobileOpen = false">
-          <n-icon class="rail-icon"><CubeOutline /></n-icon>
+          <Package :size="16" class="rail-icon" />
           <span>Catalog</span>
         </router-link>
         <router-link to="/orders" class="rail-link" @click="mobileOpen = false">
-          <n-icon class="rail-icon"><ReceiptOutline /></n-icon>
+          <ShoppingBag :size="16" class="rail-icon" />
           <span>Sales &amp; Orders</span>
         </router-link>
         <router-link to="/inventory" class="rail-link" @click="mobileOpen = false">
-          <n-icon class="rail-icon"><LayersOutline /></n-icon>
-          <span>Inventory</span>
-        </router-link>
-      </div>
-
-      <div class="rail-section">
-        <span class="rail-section-label">Growth &amp; Reports</span>
-        <router-link to="/ab-tests" class="rail-link" @click="mobileOpen = false">
-          <n-icon class="rail-icon"><FlaskOutline /></n-icon>
-          <span>Price Experiments</span>
-        </router-link>
-        <router-link to="/reports" class="rail-link" @click="mobileOpen = false">
-          <n-icon class="rail-icon"><DocumentTextOutline /></n-icon>
-          <span>Reports</span>
+          <Boxes :size="16" class="rail-icon" />
+          <span>Inventory Health</span>
         </router-link>
       </div>
 
       <div v-if="authStore.canManage" class="rail-section">
-        <span class="rail-section-label">Settings</span>
+        <span class="rail-section-label">Workspace</span>
         <router-link to="/team" class="rail-link" @click="mobileOpen = false">
-          <n-icon class="rail-icon"><PeopleOutline /></n-icon>
+          <Users :size="16" class="rail-icon" />
           <span>Team Access</span>
         </router-link>
       </div>
@@ -75,7 +85,7 @@
           <p class="profile-email">{{ authStore.user?.email }}</p>
         </div>
         <button class="signout-icon-btn" title="Sign out" aria-label="Sign out" @click="handleLogout">
-          <n-icon size="16"><LogOutOutline /></n-icon>
+          <LogOut :size="15" />
         </button>
       </div>
     </div>
@@ -85,29 +95,32 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import {
+  Boxes,
+  FileSpreadsheet,
+  FlaskConical,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  Search,
+  ShoppingBag,
+  TrendingUp,
+  Users,
+} from 'lucide-vue-next'
+import { NButton } from 'naive-ui'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useTrainingStore } from '@/stores/training'
-import { NButton, NIcon } from 'naive-ui'
+import { useUiStore } from '@/stores/ui'
 import YuktiLogo from '@/components/YuktiLogo.vue'
-import {
-  CubeOutline,
-  DocumentTextOutline,
-  FlaskOutline,
-  GridOutline,
-  LayersOutline,
-  LogOutOutline,
-  MenuOutline,
-  PeopleOutline,
-  ReceiptOutline,
-  SparklesOutline,
-} from '@vicons/ionicons5'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 const notifStore = useNotificationsStore()
 const trainingStore = useTrainingStore()
+const uiStore = useUiStore()
 const mobileOpen = ref(false)
 
 const isPredictionsRoute = computed(() => route.name === 'predictions')
@@ -150,7 +163,7 @@ function handleLogout() {
 
 <style scoped>
 .rail {
-  width: 236px;
+  width: 244px;
   flex-shrink: 0;
   background: var(--bg-subtle);
   border-right: 1px solid var(--hairline);
@@ -164,56 +177,54 @@ function handleLogout() {
 }
 
 .rail-head {
-  height: 56px;
+  height: 58px;
   padding: 0 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--hairline);
 }
 
 .brand-btn {
   border: 0;
   background: transparent;
   padding: 4px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
   cursor: pointer;
-  text-align: left;
   border-radius: var(--radius-sm);
 }
 
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--brand);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  box-shadow: 0 1px 2px rgba(13, 110, 82, 0.25);
+.rail-cmd-wrap {
+  padding: 2px 12px 10px;
 }
 
-.brand-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.brand-title {
-  font-family: var(--font-display);
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.brand-workspace {
-  font-size: 11px;
+.rail-cmd-btn {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
   color: var(--ink-3);
-  font-weight: 500;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.rail-cmd-btn:hover {
+  border-color: var(--hairline-strong);
+  color: var(--ink-2);
+}
+
+.rail-cmd-btn kbd {
+  margin-left: auto;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
+  color: var(--ink-3);
 }
 
 .mobile-menu-btn {
@@ -221,7 +232,7 @@ function handleLogout() {
   border: 1px solid var(--hairline);
   background: var(--surface);
   border-radius: 7px;
-  padding: 5px;
+  padding: 6px;
   color: var(--ink);
   cursor: pointer;
 }
@@ -229,7 +240,7 @@ function handleLogout() {
 .rail-nav {
   flex: 1;
   overflow-y: auto;
-  padding: 14px 10px;
+  padding: 8px 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -238,45 +249,46 @@ function handleLogout() {
 .rail-section {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .rail-section-label {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--ink-4);
   padding: 0 10px 5px;
-  letter-spacing: 0.02em;
 }
 
 .rail-link {
   width: 100%;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  border-radius: 7px;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: all 0.14s ease;
   text-align: left;
 }
 
 .rail-link:hover {
-  background: rgba(12, 17, 15, 0.045);
+  background: var(--bg-hover);
   color: var(--ink);
 }
 
 .rail-link.router-link-active {
-  background: var(--surface);
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(12, 17, 15, 0.05), 0 0 0 1px var(--hairline);
 }
 
 .rail-link.router-link-active .rail-icon {
@@ -284,7 +296,6 @@ function handleLogout() {
 }
 
 .rail-icon {
-  font-size: 16px;
   color: var(--ink-3);
   flex-shrink: 0;
 }
@@ -295,6 +306,7 @@ function handleLogout() {
   height: 6px;
   border-radius: 50%;
   background: var(--brand);
+  box-shadow: 0 0 8px var(--brand);
 }
 
 .rail-foot {
@@ -307,7 +319,9 @@ function handleLogout() {
   align-items: center;
   gap: 9px;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
 }
 
 .profile-avatar,
@@ -319,9 +333,9 @@ function handleLogout() {
 }
 
 .profile-initials {
-  background: var(--surface);
-  border: 1px solid var(--hairline-strong);
-  color: var(--ink);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
   font-size: 10.5px;
   font-weight: 700;
   display: grid;
@@ -343,7 +357,7 @@ function handleLogout() {
 }
 
 .profile-email {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -362,7 +376,7 @@ function handleLogout() {
 }
 
 .signout-icon-btn:hover {
-  background: rgba(12, 17, 15, 0.06);
+  background: var(--bg-hover);
   color: var(--ink);
 }
 
@@ -376,6 +390,9 @@ function handleLogout() {
     height: auto;
     border-right: 0;
     border-bottom: 1px solid var(--hairline);
+  }
+  .rail-cmd-wrap {
+    display: none;
   }
   .mobile-menu-btn {
     display: inline-flex;

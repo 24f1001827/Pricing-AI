@@ -5,32 +5,36 @@
     subtitle="Preview period performance, export clean PDF summaries, and automate scheduled email briefings."
   >
     <template #actions>
-      <n-button @click="loadAll">Refresh</n-button>
-      <n-button :loading="downloadingPdf" @click="downloadPdf">Export PDF</n-button>
-      <n-button v-if="authStore.canManage" @click="openSendNowModal">Email Now</n-button>
+      <n-button secondary @click="loadAll">
+        <template #icon><RefreshCw :size="14" /></template>
+        Refresh
+      </n-button>
+      <n-button secondary :loading="downloadingPdf" @click="downloadPdf">
+        <template #icon><FileDown :size="14" /></template>
+        Export PDF
+      </n-button>
+      <n-button v-if="authStore.canManage" secondary @click="openSendNowModal">
+        <template #icon><Mail :size="14" /></template>
+        Email Now
+      </n-button>
       <n-button v-if="authStore.canManage" type="primary" @click="openCreateModal">
-        + New Schedule
+        <template #icon><Plus :size="15" /></template>
+        New Schedule
       </n-button>
     </template>
 
-    <div v-if="notice" class="pi-banner info">
-      <span>{{ notice }}</span>
-      <n-button text size="tiny" @click="notice = null">Dismiss</n-button>
-    </div>
-    <div v-if="error" class="pi-banner danger">
-      <span>{{ error }}</span>
-      <n-button text size="tiny" @click="error = null">Dismiss</n-button>
-    </div>
-
     <!-- Date Range Filter Strip -->
     <div class="period-bar pi-surface">
-      <div>
-        <strong class="period-title">Report Period</strong>
-        <span class="period-sub">Inspect summary figures before exporting or emailing</span>
+      <div class="period-left">
+        <div class="period-ico"><CalendarRange :size="16" /></div>
+        <div>
+          <strong class="period-title">Report Period</strong>
+          <span class="period-sub">Inspect summary figures and daily revenue curve before exporting</span>
+        </div>
       </div>
       <div class="period-inputs">
         <n-input v-model:value="previewStart" placeholder="YYYY-MM-DD" size="small" style="width: 136px" />
-        <span style="color: var(--ink-3); font-size: 12px">to</span>
+        <span style="color: var(--ink-3); font-size: 12px">→</span>
         <n-input v-model:value="previewEnd" placeholder="YYYY-MM-DD" size="small" style="width: 136px" />
         <n-button size="small" type="primary" :loading="reportsStore.previewLoading" @click="loadPreview">
           Update Preview
@@ -51,8 +55,26 @@
         <template v-else>
           <KpiStrip v-if="previewKpis.length" :items="previewKpis" />
 
+          <!-- Interactive Daily Trend Preview Chart -->
+          <Motion
+            v-if="preview.trend_rows?.length"
+            :initial="{ opacity: 0, y: 10 }"
+            :animate="{ opacity: 1, y: 0 }"
+            :transition="{ duration: 0.28 }"
+          >
+            <section class="pi-surface-pad" style="margin-bottom: 20px">
+              <div class="pi-section-head">
+                <div>
+                  <h2 class="pi-section-title">Period Daily Revenue Trend</h2>
+                  <p class="pi-section-sub">Included automatically in PDF and scheduled email briefings</p>
+                </div>
+              </div>
+              <YuktiChart :option="reportTrendOption" height="230px" />
+            </section>
+          </Motion>
+
           <div v-if="preview.insights?.length" class="insights-callout pi-surface-pad" style="margin-bottom: 20px">
-            <h2 class="pi-section-title" style="margin-bottom: 8px">Period Highlights</h2>
+            <h2 class="pi-section-title" style="margin-bottom: 8px">Executive Takeaways</h2>
             <ul class="highlights-list">
               <li v-for="(ins, idx) in preview.insights" :key="idx">{{ ins.replace(/₹/g, '$') }}</li>
             </ul>
@@ -112,7 +134,7 @@
       </div>
 
       <div v-if="!schedules.length" class="empty-inline">
-        No recurring schedules configured yet. Click <strong>+ New Schedule</strong> to automate email briefings.
+        No recurring schedules configured yet. Click <strong>New Schedule</strong> to automate email briefings.
       </div>
       <div v-else class="sched-list">
         <div v-for="s in schedules" :key="s.id" class="sched-row">
@@ -129,8 +151,8 @@
             </p>
           </div>
           <div class="sched-actions">
-            <n-button size="tiny" :loading="reportsStore.sending" @click="sendScheduleNow(s)">Send Now</n-button>
-            <n-button size="tiny" @click="openEditModal(s)">Edit</n-button>
+            <n-button size="tiny" secondary :loading="reportsStore.sending" @click="sendScheduleNow(s)">Send Now</n-button>
+            <n-button size="tiny" secondary @click="openEditModal(s)">Edit</n-button>
             <n-button size="tiny" type="error" quaternary @click="handleDelete(s.id)">Delete</n-button>
           </div>
         </div>
@@ -162,13 +184,13 @@
             <td>{{ r.trigger }}</td>
             <td>{{ r.recipients.join(', ') }}</td>
             <td>
-              <n-tag :type="r.status === 'sent' ? 'success' : 'error'" size="small">
+              <n-tag :type="r.status === 'sent' ? 'success' : 'error'" size="small" round>
                 {{ r.status === 'sent' ? 'Sent' : 'Failed' }}
               </n-tag>
               <span v-if="r.error" class="err-note" :title="r.error">{{ r.error }}</span>
             </td>
             <td style="text-align: right">
-              <n-button size="tiny" @click="reportsStore.downloadRunPdf(r.id, r.period_end)">PDF</n-button>
+              <n-button size="tiny" secondary @click="reportsStore.downloadRunPdf(r.id, r.period_end)">PDF</n-button>
             </td>
           </tr>
         </tbody>
@@ -256,8 +278,9 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useAuthStore } from '@/stores/auth'
-import { useReportsStore } from '@/stores/reports'
+import { Motion } from 'motion-v'
+import { toast } from 'vue-sonner'
+import { CalendarRange, FileDown, Mail, Plus, RefreshCw } from 'lucide-vue-next'
 import {
   NButton,
   NCheckbox,
@@ -269,14 +292,15 @@ import {
   NSpin,
   NTag,
 } from 'naive-ui'
+import { useAuthStore } from '@/stores/auth'
+import { useReportsStore } from '@/stores/reports'
 import AppShell from '@/components/AppShell.vue'
 import KpiStrip from '@/components/KpiStrip.vue'
+import YuktiChart from '@/components/YuktiChart.vue'
 
 const authStore = useAuthStore()
 const reportsStore = useReportsStore()
 
-const notice = ref(null)
-const error = ref(null)
 const saving = ref(false)
 const downloadingPdf = ref(false)
 const showScheduleModal = ref(false)
@@ -307,7 +331,7 @@ const previewKpis = computed(() => {
       tone: d.revenue_pct >= 0 ? 'pos' : d.revenue_pct < 0 ? 'danger' : 'neutral',
     },
   ]
-  if (k.profit !== null && k.profit !== undefined) {
+  if (!authStore.isEmployee && k.profit !== null && k.profit !== undefined) {
     list.push({
       label: 'Period Profit',
       value: `$${formatNum(k.profit)}`,
@@ -328,6 +352,33 @@ const previewKpis = computed(() => {
     }
   )
   return list
+})
+
+const reportTrendOption = computed(() => {
+  const rows = preview.value?.trend_rows || []
+  return {
+    xAxis: {
+      type: 'category',
+      boundaryGap: true,
+      data: rows.map((r) => r.date || r.period || ''),
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { formatter: (v) => `$${Number(v).toLocaleString()}` },
+    },
+    series: [
+      {
+        name: 'Daily Revenue ($)',
+        type: 'bar',
+        barMaxWidth: 26,
+        data: rows.map((r) => Number(r.revenue || 0)),
+        itemStyle: {
+          color: '#10b981',
+          borderRadius: [5, 5, 0, 0],
+        },
+      },
+    ],
+  }
 })
 
 const frequencyOptions = [
@@ -385,22 +436,20 @@ function formatDate(iso) {
 }
 
 async function loadPreview() {
-  error.value = null
   try {
     await reportsStore.fetchPreview(previewStart.value, previewEnd.value)
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to load report preview'
+    toast.error(e?.response?.data?.detail || 'Failed to load report preview')
   }
 }
 
 async function loadAll() {
-  error.value = null
   try {
     const tasks = [reportsStore.fetchRuns(), loadPreview()]
     if (authStore.canManage) tasks.push(reportsStore.fetchSchedules())
     await Promise.all(tasks)
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to load reports'
+    toast.error(e?.response?.data?.detail || 'Failed to load reports')
   }
 }
 
@@ -408,8 +457,9 @@ async function downloadPdf() {
   downloadingPdf.value = true
   try {
     await reportsStore.downloadPreviewPdf(previewStart.value, previewEnd.value)
+    toast.success('Yukti PDF report downloaded')
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to export PDF'
+    toast.error(e?.response?.data?.detail || 'Failed to export PDF')
   } finally {
     downloadingPdf.value = false
   }
@@ -451,7 +501,6 @@ function openEditModal(s) {
 
 async function saveSchedule() {
   saving.value = true
-  error.value = null
   try {
     const payload = {
       name: form.value.name,
@@ -467,40 +516,38 @@ async function saveSchedule() {
     }
     if (editingId.value) {
       await reportsStore.updateSchedule(editingId.value, payload)
-      notice.value = 'Schedule updated.'
+      toast.success('Report schedule updated')
     } else {
       await reportsStore.createSchedule(payload)
-      notice.value = 'Schedule created.'
+      toast.success('Report schedule created')
     }
     showScheduleModal.value = false
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to save schedule'
+    toast.error(e?.response?.data?.detail || 'Failed to save schedule')
   } finally {
     saving.value = false
   }
 }
 
 async function handleDelete(id) {
-  error.value = null
   try {
     await reportsStore.deleteSchedule(id)
-    notice.value = 'Schedule deleted.'
+    toast.success('Schedule deleted')
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to delete schedule'
+    toast.error(e?.response?.data?.detail || 'Failed to delete schedule')
   }
 }
 
 async function sendScheduleNow(s) {
-  error.value = null
   try {
     const run = await reportsStore.sendNow({ schedule_id: s.id })
     if (run.status === 'sent') {
-      notice.value = `Report emailed to ${run.recipients.join(', ')}.`
+      toast.success(`Report emailed to ${run.recipients.join(', ')}`)
     } else {
-      error.value = `Delivery failed: ${run.error || 'Email server not configured'}`
+      toast.error(`Delivery failed: ${run.error || 'Email server not configured'}`)
     }
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to send report'
+    toast.error(e?.response?.data?.detail || 'Failed to send report')
   }
 }
 
@@ -515,7 +562,6 @@ function openSendNowModal() {
 }
 
 async function submitSendNow() {
-  error.value = null
   try {
     const recipients = sendForm.value.recipientsText.split(',').map((s) => s.trim()).filter(Boolean)
     const run = await reportsStore.sendNow({
@@ -526,12 +572,12 @@ async function submitSendNow() {
     })
     showSendModal.value = false
     if (run.status === 'sent') {
-      notice.value = `Report emailed to ${run.recipients.join(', ')}.`
+      toast.success(`Report emailed to ${run.recipients.join(', ')}`)
     } else {
-      error.value = `Delivery recorded as failed: ${run.error || 'Email server not configured'}`
+      toast.error(`Delivery recorded as failed: ${run.error || 'Email server not configured'}`)
     }
   } catch (e) {
-    error.value = e?.response?.data?.detail || 'Failed to send report'
+    toast.error(e?.response?.data?.detail || 'Failed to send report')
   }
 }
 
@@ -547,6 +593,24 @@ onMounted(loadAll)
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.period-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.period-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
 
 .period-title {
@@ -600,7 +664,7 @@ onMounted(loadAll)
   letter-spacing: 0.05em;
   color: var(--ink-3);
   padding: 10px 20px;
-  background: var(--bg-canvas);
+  background: var(--bg-subtle);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -624,7 +688,7 @@ onMounted(loadAll)
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid var(--hairline);
-  background: var(--bg-canvas);
+  background: var(--bg-subtle);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -672,14 +736,16 @@ onMounted(loadAll)
   font-size: 10.5px;
   font-weight: 600;
   text-transform: capitalize;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
   color: var(--ink-2);
 }
 
 .mini-badge.pos {
   background: var(--pos-soft);
+  border-color: var(--brand-border);
   color: var(--pos);
 }
 

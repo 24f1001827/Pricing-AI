@@ -7,12 +7,15 @@
     <template #actions>
       <n-input
         v-model:value="search"
-        placeholder="Search SKU or name…"
+        placeholder="Search SKU or product…"
         clearable
-        style="width: 220px"
-      />
+        style="width: 230px"
+      >
+        <template #prefix><Search :size="14" style="color: var(--ink-3)" /></template>
+      </n-input>
       <n-button v-if="authStore.canManage" type="primary" @click="openNew">
-        + Add Product
+        <template #icon><Plus :size="15" /></template>
+        Add Product
       </n-button>
     </template>
 
@@ -20,33 +23,52 @@
 
     <!-- Pricing Goal Bar -->
     <div v-if="authStore.canManage" class="goal-bar pi-surface">
-      <div>
-        <strong class="goal-title">Pricing Goal</strong>
-        <span class="goal-sub">Choose what the recommendation engine optimizes for across your catalog.</span>
+      <div class="goal-left">
+        <div class="goal-ico"><Sliders :size="16" /></div>
+        <div>
+          <strong class="goal-title">Catalog Optimization Goal</strong>
+          <span class="goal-sub">Choose what Yukti optimizes for when recommending prices across your catalog.</span>
+        </div>
       </div>
-      <n-radio-group v-model:value="objective" size="small" @update:value="updateObjective">
-        <n-radio-button value="revenue">Revenue</n-radio-button>
-        <n-radio-button value="profit">Profit</n-radio-button>
-        <n-radio-button value="units">Units Sold</n-radio-button>
-      </n-radio-group>
+      <div class="seg-group">
+        <button
+          v-for="opt in [
+            { value: 'revenue', label: 'Maximize Revenue' },
+            { value: 'profit', label: 'Maximize Profit' },
+            { value: 'units', label: 'Maximize Volume' },
+          ]"
+          :key="opt.value"
+          class="seg-btn"
+          :class="{ active: objective === opt.value }"
+          @click="updateObjective(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
     </div>
 
-    <div class="pi-surface">
-      <n-data-table
-        :columns="columns"
-        :data="filteredProducts"
-        :pagination="{ pageSize: 12 }"
-        :bordered="false"
-        :striped="true"
-      />
-      <div v-if="products.length === 0" class="empty-catalog">
-        <p class="empty-title">Your catalog is empty</p>
-        <p class="empty-sub">Add products with base prices and optional min/max limits to get started.</p>
-        <n-button v-if="authStore.canManage" type="primary" size="small" style="margin-top: 12px" @click="openNew">
-          + Add First Product
-        </n-button>
+    <Motion
+      :initial="{ opacity: 0, y: 10 }"
+      :animate="{ opacity: 1, y: 0 }"
+      :transition="{ duration: 0.28 }"
+    >
+      <div class="pi-surface">
+        <n-data-table
+          :columns="columns"
+          :data="filteredProducts"
+          :pagination="{ pageSize: 12 }"
+          :bordered="false"
+          :striped="true"
+        />
+        <div v-if="products.length === 0" class="empty-catalog">
+          <p class="empty-title">Your catalog is empty</p>
+          <p class="empty-sub">Add products with base prices and optional min/max limits to get started.</p>
+          <n-button v-if="authStore.canManage" type="primary" size="small" style="margin-top: 12px" @click="openNew">
+            + Add First Product
+          </n-button>
+        </div>
       </div>
-    </div>
+    </Motion>
 
     <!-- Add/Edit Modal -->
     <n-modal v-model:show="showModal" preset="card" :title="editingId ? 'Edit Product' : 'Add Product'" style="width: 580px">
@@ -70,10 +92,10 @@
           <n-form-item-gi label="Stock on Hand">
             <n-input-number v-model:value="form.stock_on_hand" :min="0" placeholder="100" style="width: 100%" />
           </n-form-item-gi>
-          <n-form-item-gi label="Minimum Price ($)">
+          <n-form-item-gi label="Minimum Price Limit ($)">
             <n-input-number v-model:value="form.min_price" :min="0" :step="0.01" placeholder="Optional floor" style="width: 100%" />
           </n-form-item-gi>
-          <n-form-item-gi label="Maximum Price ($)">
+          <n-form-item-gi label="Maximum Price Limit ($)">
             <n-input-number v-model:value="form.max_price" :min="0" :step="0.01" placeholder="Optional ceiling" style="width: 100%" />
           </n-form-item-gi>
           <n-form-item-gi label="Supplier Lead Time (days)">
@@ -97,8 +119,9 @@
 
 <script setup>
 import { computed, ref, onMounted, h } from 'vue'
-import { useProductsStore } from '@/stores/products'
-import { useAuthStore } from '@/stores/auth'
+import { Motion } from 'motion-v'
+import { toast } from 'vue-sonner'
+import { Plus, Search, Sliders } from 'lucide-vue-next'
 import {
   NAlert,
   NButton,
@@ -110,10 +133,9 @@ import {
   NInputNumber,
   NModal,
   NPopconfirm,
-  NRadioButton,
-  NRadioGroup,
-  NTag,
 } from 'naive-ui'
+import { useProductsStore } from '@/stores/products'
+import { useAuthStore } from '@/stores/auth'
 import AppShell from '@/components/AppShell.vue'
 import KpiStrip from '@/components/KpiStrip.vue'
 import api from '@/services/api'
@@ -198,19 +220,21 @@ const allColumns = [
   {
     title: 'Product Name',
     key: 'product_name',
-    render: (row) => h('strong', { style: 'font-weight:600;color:var(--ink)' }, row.product_name),
+    render: (row) => h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, [
+      h('strong', { style: 'font-weight:600;color:var(--ink)' }, row.product_name),
+      row.category ? h('span', { style: 'font-size:11px;color:var(--ink-3)' }, row.category) : null,
+    ]),
   },
-  { title: 'Category', key: 'category', render: (row) => row.category || '—' },
   {
     title: 'Base Price',
     key: 'base_price',
-    render: (row) => h('span', { class: 'pi-mono' }, row.base_price != null ? `$${row.base_price}` : '—'),
+    render: (row) => h('strong', { class: 'pi-mono' }, row.base_price != null ? `$${row.base_price}` : '—'),
   },
   {
-    title: 'Price Limits',
+    title: 'Min / Max Limits',
     key: 'limits',
     render: (row) => {
-      if (row.min_price == null && row.max_price == null) return h('span', { style: 'color:var(--ink-4)' }, 'None')
+      if (row.min_price == null && row.max_price == null) return h('span', { style: 'color:var(--ink-4)' }, 'Open')
       return h('span', { class: 'pi-mono', style: 'font-size:12px;color:var(--ink-2)' }, `$${row.min_price ?? '0'} – $${row.max_price ?? '∞'}`)
     },
   },
@@ -220,12 +244,20 @@ const allColumns = [
     render: (row) => h('span', { class: 'pi-mono' }, row.cost != null ? `$${row.cost}` : '—'),
   },
   {
-    title: 'Margin',
+    title: 'Gross Margin',
     key: 'margin',
+    width: 150,
     render: (row) => {
       if (!row.base_price || row.cost == null) return '—'
       const margin = Math.round(((row.base_price - row.cost) / row.base_price) * 100)
-      return h(NTag, { type: margin > 40 ? 'success' : margin > 20 ? 'warning' : 'error', size: 'small' }, { default: () => `${margin}%` })
+      const clamped = Math.max(4, Math.min(100, margin))
+      const barColor = margin >= 40 ? 'var(--brand)' : margin >= 20 ? 'var(--warn)' : 'var(--danger)'
+      return h('div', { style: 'display:flex;flex-direction:column;gap:4px;width:120px' }, [
+        h('span', { class: 'pi-mono', style: `font-size:12px;font-weight:600;color:${barColor}` }, `${margin}%`),
+        h('div', { style: 'height:5px;border-radius:999px;background:var(--bg-subtle);border:1px solid var(--hairline);overflow:hidden' }, [
+          h('div', { style: `height:100%;width:${clamped}%;background:${barColor};border-radius:999px` }),
+        ]),
+      ])
     },
   },
   { title: 'Stock', key: 'stock_on_hand', render: (row) => h('span', { class: 'pi-tabular' }, row.stock_on_hand ?? 0) },
@@ -235,7 +267,7 @@ const allColumns = [
     key: 'actions',
     align: 'right',
     render: (row) => h('div', { style: 'display:flex;justify-content:flex-end;gap:6px' }, [
-      h(NButton, { size: 'tiny', onClick: () => editProduct(row) }, { default: () => 'Edit' }),
+      h(NButton, { size: 'tiny', secondary: true, onClick: () => editProduct(row) }, { default: () => 'Edit' }),
       h(NPopconfirm, { onPositiveClick: () => deleteProduct(row.product_id) }, {
         default: () => 'Delete this product?',
         trigger: () => h(NButton, { size: 'tiny', type: 'error', quaternary: true }, { default: () => 'Delete' }),
@@ -295,8 +327,10 @@ async function saveProduct() {
   try {
     if (editingId.value) {
       await productsStore.updateProduct(editingId.value, form.value)
+      toast.success(`Updated ${form.value.product_name}`)
     } else {
       await productsStore.createProduct(form.value)
+      toast.success(`Added ${form.value.product_name} to catalog`)
     }
     products.value = await productsStore.fetchProducts()
     showModal.value = false
@@ -308,10 +342,17 @@ async function saveProduct() {
 async function deleteProduct(productId) {
   await productsStore.deleteProduct(productId)
   products.value = products.value.filter((p) => p.product_id !== productId)
+  toast.success(`Removed ${productId} from catalog`)
 }
 
 async function updateObjective(val) {
-  await api.put('/products/settings/objective', { objective: val })
+  objective.value = val
+  try {
+    await api.put('/products/settings/objective', { objective: val })
+    toast.success(`Catalog goal set to maximize ${val}`)
+  } catch {
+    toast.error('Failed to update pricing goal')
+  }
 }
 </script>
 
@@ -326,6 +367,24 @@ async function updateObjective(val) {
   flex-wrap: wrap;
 }
 
+.goal-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.goal-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
 .goal-title {
   display: block;
   font-size: 13.5px;
@@ -335,6 +394,37 @@ async function updateObjective(val) {
 .goal-sub {
   font-size: 12px;
   color: var(--ink-3);
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--hairline);
+  gap: 2px;
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.seg-btn:hover {
+  color: var(--ink);
+}
+
+.seg-btn.active {
+  background: var(--surface-raised);
+  color: var(--brand);
+  box-shadow: var(--shadow-xs);
 }
 
 .empty-catalog {

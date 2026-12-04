@@ -1,75 +1,87 @@
 <template>
   <AppShell
     section="Forecast Run"
-    title="Updating Price Forecast"
+    title="Updating Price Intelligence"
     subtitle="Analyzing historical demand, seasonal patterns, and stock levels across your catalog."
   >
     <template #actions>
-      <n-button @click="router.push({ name: 'dashboard' })">Back to Overview</n-button>
+      <n-button secondary @click="router.push({ name: 'dashboard' })">
+        <template #icon><ArrowLeft :size="14" /></template>
+        Back to Overview
+      </n-button>
     </template>
 
     <div class="run-wrap">
-      <div class="run-card pi-surface">
-        <!-- In Progress -->
-        <template v-if="status === 'training' || status === 'pending'">
-          <div class="pulse-ring"></div>
-          <h2>{{ status === 'pending' ? 'Preparing your workspace data…' : 'Calculating price recommendations…' }}</h2>
-          <p class="run-sub">This typically completes within a few seconds.</p>
+      <Motion
+        :initial="{ opacity: 0, scale: 0.97, y: 12 }"
+        :animate="{ opacity: 1, scale: 1, y: 0 }"
+        :transition="{ duration: 0.3 }"
+      >
+        <div class="run-card pi-surface">
+          <!-- In Progress -->
+          <template v-if="status === 'training' || status === 'pending'">
+            <div class="pulse-ring"></div>
+            <h2>{{ status === 'pending' ? 'Preparing your workspace data…' : 'Calculating optimal price recommendations…' }}</h2>
+            <p class="run-sub">Yukti is simulating demand elasticity across your catalog. Usually completes in seconds.</p>
 
-          <div class="step-checklist">
-            <div class="step-row done">
-              <span class="step-dot">✓</span>
-              <span>Reading order history &amp; calendar events</span>
+            <div class="step-checklist">
+              <div class="step-row done">
+                <span class="step-dot"><Check :size="12" /></span>
+                <span>Reading order history &amp; business calendar events</span>
+              </div>
+              <div class="step-row active">
+                <span class="step-dot">•</span>
+                <span>Measuring price sensitivity &amp; demand response curves</span>
+              </div>
+              <div class="step-row">
+                <span class="step-dot">3</span>
+                <span>Generating safe price points &amp; restock runway alerts</span>
+              </div>
             </div>
-            <div class="step-row active">
-              <span class="step-dot">•</span>
-              <span>Measuring price sensitivity &amp; demand patterns</span>
-            </div>
-            <div class="step-row">
-              <span class="step-dot">3</span>
-              <span>Generating safe price points &amp; restock alerts</span>
-            </div>
-          </div>
-        </template>
+          </template>
 
-        <!-- Completed -->
-        <template v-else-if="status === 'completed'">
-          <div class="done-badge">Forecast Ready</div>
-          <h2>Recommendations Updated</h2>
-          <p class="run-sub">Your optimal prices, demand outlook, and inventory alerts are ready to review.</p>
-
-          <div v-if="jobData?.metrics" class="result-strip">
-            <div class="res-cell">
-              <span>Forecast Fit</span>
-              <strong class="pi-mono">{{ Math.round((jobData.metrics.r2 || 0) * 100) }}%</strong>
+          <!-- Completed -->
+          <template v-else-if="status === 'completed'">
+            <div class="done-badge">
+              <Sparkles :size="13" />
+              Forecast Ready
             </div>
-            <div class="res-cell">
-              <span>Typical Variance</span>
-              <strong class="pi-mono">±{{ jobData.metrics.mae }} units/day</strong>
+            <h2>Price Recommendations Updated</h2>
+            <p class="run-sub">Your interactive price simulator, demand outlook, and inventory alerts are ready.</p>
+
+            <div v-if="jobData?.metrics" class="result-strip">
+              <div class="res-cell">
+                <span>Fit Score</span>
+                <strong class="pi-mono">{{ Math.max(0, Math.round((jobData.metrics.r2 || 0) * 100)) }}%</strong>
+              </div>
+              <div class="res-cell">
+                <span>Typical Daily Margin</span>
+                <strong class="pi-mono">±{{ jobData.metrics.mae }} units/day</strong>
+              </div>
             </div>
-          </div>
 
-          <n-button
-            type="primary"
-            size="large"
-            style="margin-top: 24px"
-            @click="router.push({ name: 'predictions', params: { uniqueId } })"
-          >
-            Open Price Insights
-          </n-button>
-        </template>
+            <n-button
+              type="primary"
+              size="large"
+              style="margin-top: 26px"
+              @click="router.push({ name: 'predictions', params: { uniqueId } })"
+            >
+              Launch Price Simulator
+            </n-button>
+          </template>
 
-        <!-- Failed -->
-        <template v-else-if="status === 'failed'">
-          <div class="fail-badge">Could Not Complete</div>
-          <h2>Forecast Run Interrupted</h2>
-          <p class="fail-box">{{ jobData?.error_message || 'Ensure you have sufficient order history and try again.' }}</p>
-          <div style="display: flex; justify-content: center; gap: 10px; margin-top: 22px">
-            <n-button @click="router.push({ name: 'orders' })">Review Orders</n-button>
-            <n-button type="primary" @click="router.push({ name: 'dashboard' })">Back to Overview</n-button>
-          </div>
-        </template>
-      </div>
+          <!-- Failed -->
+          <template v-else-if="status === 'failed'">
+            <div class="fail-badge">Could Not Complete</div>
+            <h2>Forecast Run Interrupted</h2>
+            <p class="fail-box">{{ jobData?.error_message || 'Ensure you have sufficient order history and try again.' }}</p>
+            <div style="display: flex; justify-content: center; gap: 10px; margin-top: 22px">
+              <n-button @click="router.push({ name: 'orders' })">Review Orders</n-button>
+              <n-button type="primary" @click="router.push({ name: 'dashboard' })">Back to Overview</n-button>
+            </div>
+          </template>
+        </div>
+      </Motion>
     </div>
   </AppShell>
 </template>
@@ -77,8 +89,11 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useTrainingStore } from '@/stores/training'
+import { Motion } from 'motion-v'
+import { toast } from 'vue-sonner'
+import { ArrowLeft, Check, Sparkles } from 'lucide-vue-next'
 import { NButton } from 'naive-ui'
+import { useTrainingStore } from '@/stores/training'
 import AppShell from '@/components/AppShell.vue'
 
 const router = useRouter()
@@ -104,8 +119,12 @@ async function pollStatus() {
     const result = await trainingStore.getStatus(uniqueId)
     jobData.value = result
     status.value = result.status
-    if (status.value === 'completed' || status.value === 'failed') {
+    if (status.value === 'completed') {
       clearInterval(pollInterval)
+      toast.success('Price forecast ready!')
+    } else if (status.value === 'failed') {
+      clearInterval(pollInterval)
+      toast.error('Forecast run could not complete')
     }
   } catch (error) {
     console.error('Failed to fetch forecast status', error)
@@ -116,16 +135,16 @@ async function pollStatus() {
 <style scoped>
 .run-wrap {
   max-width: 580px;
-  margin: 24px auto 0;
+  margin: 28px auto 0;
 }
 
 .run-card {
-  padding: 44px 36px;
+  padding: 46px 38px;
   text-align: center;
 }
 
 .run-card h2 {
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 700;
   margin-bottom: 6px;
 }
@@ -133,11 +152,13 @@ async function pollStatus() {
 .run-sub {
   font-size: 13.5px;
   color: var(--ink-3);
+  max-width: 430px;
+  margin: 0 auto;
 }
 
 .pulse-ring {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border: 3px solid var(--hairline-strong);
   border-top-color: var(--brand);
   border-radius: 50%;
@@ -154,11 +175,11 @@ async function pollStatus() {
   text-align: left;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
-  background: var(--bg-canvas);
-  padding: 12px 16px;
+  background: var(--bg-subtle);
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .step-row {
@@ -179,8 +200,8 @@ async function pollStatus() {
 }
 
 .step-dot {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--surface);
   border: 1px solid var(--hairline-strong);
@@ -197,28 +218,32 @@ async function pollStatus() {
 }
 
 .step-row.active .step-dot {
-  background: var(--brand);
+  background: var(--brand-solid);
   border-color: var(--brand);
   color: #ffffff;
 }
 
 .done-badge,
 .fail-badge {
-  display: inline-block;
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 650;
   margin-bottom: 14px;
 }
 
 .done-badge {
   background: var(--pos-soft);
+  border: 1px solid var(--brand-border);
   color: var(--pos);
 }
 
 .fail-badge {
   background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
   color: var(--danger);
 }
 
@@ -228,12 +253,12 @@ async function pollStatus() {
   grid-template-columns: 1fr 1fr;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
-  background: var(--bg-canvas);
+  background: var(--bg-subtle);
   overflow: hidden;
 }
 
 .res-cell {
-  padding: 12px 22px;
+  padding: 13px 24px;
   border-right: 1px solid var(--hairline);
 }
 
@@ -249,7 +274,7 @@ async function pollStatus() {
 }
 
 .res-cell strong {
-  font-size: 16px;
+  font-size: 17px;
   color: var(--ink);
 }
 
