@@ -5,7 +5,7 @@ from api.auth import _user_payload, password_context
 from core.database import get_db
 from core.database_models import User
 from core.dependencies import get_workspace_id, require_roles
-from models.schemas import TeamCreateEmployeeRequest
+from models.schemas import StaffPasswordResetRequest, TeamCreateEmployeeRequest
 
 router = APIRouter()
 
@@ -71,3 +71,28 @@ def remove_employee(
     db.delete(emp)
     db.commit()
     return {"deleted": True, "id": employee_id}
+
+
+@router.put("/employees/{employee_id}/password")
+def reset_employee_password(
+    employee_id: int,
+    payload: StaffPasswordResetRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("owner", "admin")),
+):
+    ws_id = get_workspace_id(current_user)
+    emp = (
+        db.query(User)
+        .filter(
+            User.id == employee_id,
+            User.workspace_owner_id == ws_id,
+            User.role == "employee",
+        )
+        .first()
+    )
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found in your workspace")
+    emp.hashed_password = password_context.hash(payload.new_password)
+    db.commit()
+    return {"updated": True, "id": employee_id, "email": emp.email}
+

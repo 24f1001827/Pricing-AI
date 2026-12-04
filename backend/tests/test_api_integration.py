@@ -287,6 +287,66 @@ class APIIntegrationTests(unittest.TestCase):
             403,
         )
 
+        # 15. Owner resets employee password + Self-service Forgot / Reset Password flow
+        pw_reset_emp = self.client.put(
+            f"/team/employees/{emp_id}/password",
+            json={"new_password": "UpdatedStaffPassword456"},
+        )
+        self.assertEqual(pw_reset_emp.status_code, 200)
+        self.assertEqual(
+            emp_client.post("/auth/login", json={"email": "staff@example.com", "password": "StaffPassword123"}).status_code,
+            401,
+        )
+        self.assertEqual(
+            emp_client.post("/auth/login", json={"email": "staff@example.com", "password": "UpdatedStaffPassword456"}).status_code,
+            200,
+        )
+
+        # Anti-enumeration forgot-password endpoint
+        anon_client = TestClient(app)
+        fg_unknown = anon_client.post("/auth/forgot-password", json={"email": "nobody@example.com"})
+        self.assertEqual(fg_unknown.status_code, 200)
+        fg_known = anon_client.post("/auth/forgot-password", json={"email": "staff@example.com"})
+        self.assertEqual(fg_known.status_code, 200)
+        self.assertEqual(fg_unknown.json()["message"], fg_known.json()["message"])
+
+        # Single-use reset token verification, token-confusion rejection, and replay protection
+        from api.auth import create_password_reset_token
+        from core.database import SessionLocal as TestSessionLocal
+        from core.database_models import User as DbUser
+
+        db_check = TestSessionLocal()
+        try:
+            staff_obj = db_check.query(DbUser).filter(DbUser.id == emp_id).first()
+            reset_token = create_password_reset_token(staff_obj)
+        finally:
+            db_check.close()
+
+        # Reset token must NOT be accepted as a session Bearer token
+        self.assertEqual(
+            anon_client.get("/auth/me", headers={"Authorization": f"Bearer {reset_token}"}).status_code,
+            401,
+        )
+
+        verify_res = anon_client.get("/auth/reset-password/verify", params={"token": reset_token})
+        self.assertEqual(verify_res.status_code, 200)
+        self.assertTrue(verify_res.json()["valid"])
+        self.assertIn("@example.com", verify_res.json()["email"])
+
+        do_reset = anon_client.post(
+            "/auth/reset-password",
+            json={"token": reset_token, "new_password": "SelfResetPassword789"},
+        )
+        self.assertEqual(do_reset.status_code, 200)
+        self.assertEqual(do_reset.json()["email"], "staff@example.com")
+
+        # Replaying the exact same reset token must fail (400)
+        replay_res = anon_client.post(
+            "/auth/reset-password",
+            json={"token": reset_token, "new_password": "AnotherPassword000"},
+        )
+        self.assertEqual(replay_res.status_code, 400)
+
         # Owner removes employee
         del_emp = self.client.delete(f"/team/employees/{emp_id}")
         self.assertEqual(del_emp.status_code, 200)

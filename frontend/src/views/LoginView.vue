@@ -37,7 +37,15 @@
         </label>
 
         <label class="f-label">
-          <span>Password</span>
+          <div class="f-label-row">
+            <span>Password</span>
+            <RouterLink
+              class="forgot-link"
+              :to="{ name: 'forgot-password', query: form.email ? { email: form.email } : undefined }"
+            >
+              Forgot password?
+            </RouterLink>
+          </div>
           <input v-model="form.password" type="password" autocomplete="current-password" placeholder="••••••••" required minlength="8" maxlength="128" />
         </label>
 
@@ -103,6 +111,10 @@ async function submit() {
 .box-head p { margin-top: 5px; font-size: 13px; color: var(--ink-3); }
 .f-label { display: block; margin-bottom: 14px; }
 .f-label span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.f-label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.f-label-row span { margin-bottom: 0; }
+.forgot-link { font-size: 12px; font-weight: 600; color: var(--brand); }
+.forgot-link:hover { text-decoration: underline; }
 .f-label input { width: 100%; height: 40px; border: 1px solid var(--hairline-strong); border-radius: 9px; padding: 0 12px; color: var(--ink); background: var(--bg-subtle); font: inherit; font-size: 13.5px; outline: none; transition: border-color 0.14s, box-shadow 0.14s; }
 .f-label input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
 .f-submit { width: 100%; height: 42px; margin-top: 8px; border: 1px solid var(--brand); border-radius: 9px; background: var(--brand-solid); color: #ffffff; font-size: 13.5px; font-weight: 650; cursor: pointer; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.22); transition: background 0.14s; }

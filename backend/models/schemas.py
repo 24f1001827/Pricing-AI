@@ -54,3 +54,25 @@ class AdminCreateUserRequest(RegisterRequest):
 
 class TeamCreateEmployeeRequest(RegisterRequest):
     pass
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        email = value.strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise ValueError("Enter a valid email address")
+        return email
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=2048)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class StaffPasswordResetRequest(BaseModel):
+    new_password: str = Field(min_length=8, max_length=128)
+

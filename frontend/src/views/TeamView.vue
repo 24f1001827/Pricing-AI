@@ -57,7 +57,10 @@
                   <td>{{ emp.email }}</td>
                   <td><span class="role-badge">Staff · Operations</span></td>
                   <td style="text-align: right">
-                    <n-button size="tiny" type="error" quaternary @click="removeEmployee(emp)">Remove</n-button>
+                    <div style="display: flex; justify-content: flex-end; gap: 6px">
+                      <n-button size="tiny" secondary @click="openResetModal(emp)">Reset Password</n-button>
+                      <n-button size="tiny" type="error" quaternary @click="removeEmployee(emp)">Remove</n-button>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -128,6 +131,20 @@
         </div>
       </div>
     </n-modal>
+
+    <n-modal v-model:show="showResetModal" preset="card" :title="`Reset Password · ${resetTarget?.name || ''}`" style="width: 420px">
+      <div class="modal-form">
+        <p style="margin: 0 0 4px; font-size: 12.5px; color: var(--ink-3)">
+          Set a new password for <strong style="color: var(--ink)">{{ resetTarget?.email }}</strong>.
+        </p>
+        <label>New Password (min. 8 characters)</label>
+        <n-input v-model:value="resetPasswordValue" type="password" show-password-on="click" placeholder="••••••••" />
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px">
+          <n-button @click="showResetModal = false">Cancel</n-button>
+          <n-button type="primary" :loading="resettingPw" @click="submitStaffReset">Update Password</n-button>
+        </div>
+      </div>
+    </n-modal>
   </AppShell>
 </template>
 
@@ -145,6 +162,11 @@ const loading = ref(false)
 const saving = ref(false)
 const showModal = ref(false)
 const form = ref({ name: '', email: '', password: '' })
+
+const showResetModal = ref(false)
+const resetTarget = ref(null)
+const resetPasswordValue = ref('')
+const resettingPw = ref(false)
 
 async function fetchEmployees() {
   loading.value = true
@@ -184,6 +206,32 @@ async function removeEmployee(emp) {
     await fetchEmployees()
   } catch (e) {
     toast.error(e?.response?.data?.detail || 'Failed to remove staff member')
+  }
+}
+
+function openResetModal(emp) {
+  resetTarget.value = emp
+  resetPasswordValue.value = ''
+  showResetModal.value = true
+}
+
+async function submitStaffReset() {
+  if (!resetTarget.value) return
+  if (resetPasswordValue.value.length < 8) {
+    toast.error('Password must be at least 8 characters')
+    return
+  }
+  resettingPw.value = true
+  try {
+    await api.put(`/team/employees/${resetTarget.value.id}/password`, {
+      new_password: resetPasswordValue.value,
+    })
+    toast.success(`Updated password for ${resetTarget.value.email}`)
+    showResetModal.value = false
+  } catch (e) {
+    toast.error(e?.response?.data?.detail || 'Failed to update staff password')
+  } finally {
+    resettingPw.value = false
   }
 }
 
