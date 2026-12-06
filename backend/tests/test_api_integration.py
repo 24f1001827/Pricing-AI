@@ -351,6 +351,57 @@ class APIIntegrationTests(unittest.TestCase):
         del_emp = self.client.delete(f"/team/employees/{emp_id}")
         self.assertEqual(del_emp.status_code, 200)
 
+        # 16. Platform Admin Console (/admin/*): overview, demo-seeded provisioning, suspension, RBAC guard, and delete
+        ov_res = self.client.get("/admin/overview")
+        self.assertEqual(ov_res.status_code, 200)
+        self.assertGreaterEqual(ov_res.json()["kpis"]["total_workspaces"], 1)
+
+        prov_res = self.client.post(
+            "/admin/workspaces",
+            json={
+                "name": "Pilot Roasters",
+                "email": "pilot@roasters.test",
+                "password": "PilotPassword123!",
+                "role": "owner",
+                "seed_demo": True,
+            },
+        )
+        self.assertEqual(prov_res.status_code, 201)
+        pilot_id = prov_res.json()["id"]
+        self.assertEqual(prov_res.json()["seeded"]["products_seeded"], 4)
+        self.assertGreater(prov_res.json()["seeded"]["orders_seeded"], 30)
+
+        # Non-admin owner is strictly blocked (403) from /admin/*
+        owner_client = TestClient(app)
+        self.assertEqual(
+            owner_client.post("/auth/login", json={"email": "pilot@roasters.test", "password": "PilotPassword123!"}).status_code,
+            200,
+        )
+        self.assertEqual(owner_client.get("/admin/overview").status_code, 403)
+        self.assertEqual(owner_client.get("/admin/workspaces").status_code, 403)
+
+        # Suspend workspace -> owner session and new logins are immediately blocked (403)
+        susp_res = self.client.patch(f"/admin/users/{pilot_id}", json={"is_active": False})
+        self.assertEqual(susp_res.status_code, 200)
+        self.assertFalse(susp_res.json()["is_active"])
+        self.assertEqual(owner_client.get("/products/").status_code, 403)
+        self.assertEqual(
+            TestClient(app).post("/auth/login", json={"email": "pilot@roasters.test", "password": "PilotPassword123!"}).status_code,
+            403,
+        )
+
+        # Reactivate -> works again, then clean cascade delete
+        react_res = self.client.patch(f"/admin/users/{pilot_id}", json={"is_active": True})
+        self.assertEqual(react_res.status_code, 200)
+        self.assertEqual(owner_client.get("/products/").status_code, 200)
+
+        jobs_admin = self.client.get("/admin/jobs")
+        self.assertEqual(jobs_admin.status_code, 200)
+        self.assertGreaterEqual(len(jobs_admin.json()["jobs"]), 1)
+
+        del_ws = self.client.delete(f"/admin/workspaces/{pilot_id}")
+        self.assertEqual(del_ws.status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

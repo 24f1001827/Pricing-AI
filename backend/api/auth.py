@@ -47,6 +47,17 @@ logger = get_logger(__name__)
 password_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 SESSION_SECONDS = 24 * 60 * 60
 RESET_TOKEN_SECONDS = 30 * 60
+_runtime_registration_enabled = ALLOW_REGISTRATION
+
+
+def is_registration_enabled() -> bool:
+    return _runtime_registration_enabled
+
+
+def set_registration_enabled(enabled: bool) -> bool:
+    global _runtime_registration_enabled
+    _runtime_registration_enabled = bool(enabled)
+    return _runtime_registration_enabled
 
 _rate_lock = Lock()
 _auth_attempts: dict[str, list[float]] = defaultdict(list)
@@ -76,6 +87,7 @@ def _user_payload(user: User) -> dict:
         "name": user.name,
         "profile_picture": user.profile_picture,
         "is_admin": role == "admin",
+        "is_active": getattr(user, "is_active", True),
         "role": role,
         "workspace_owner_id": user.workspace_owner_id,
         "optimization_objective": user.optimization_objective or "revenue",
@@ -108,15 +120,27 @@ def _set_session(response: Response, user: User) -> None:
 
 
 def bootstrap_admin() -> None:
-    """Create the first administrator once, using deployment-only environment variables."""
-    if not INITIAL_ADMIN_EMAIL or not INITIAL_ADMIN_PASSWORD:
+    """Create or promote the configured administrator account from environment variables."""
+    if not INITIAL_ADMIN_EMAIL:
         return
-    if len(INITIAL_ADMIN_PASSWORD) < 12:
-        raise RuntimeError("INITIAL_ADMIN_PASSWORD must contain at least 12 characters")
     db = SessionLocal()
     try:
-        if db.query(User).filter(User.email == INITIAL_ADMIN_EMAIL).first():
+        existing = db.query(User).filter(User.email == INITIAL_ADMIN_EMAIL).first()
+        if existing:
+            if existing.role != "admin" or not existing.is_admin:
+                existing.role = "admin"
+                existing.is_admin = True
+                existing.is_active = True
+                existing.workspace_owner_id = None
+                db.commit()
+                logger.info("Promoted existing account %s to Platform Admin", INITIAL_ADMIN_EMAIL)
             return
+
+        if not INITIAL_ADMIN_PASSWORD:
+            return
+        if len(INITIAL_ADMIN_PASSWORD) < 12:
+            raise RuntimeError("INITIAL_ADMIN_PASSWORD must contain at least 12 characters")
+
         db.add(
             User(
                 email=INITIAL_ADMIN_EMAIL,
@@ -124,6 +148,7 @@ def bootstrap_admin() -> None:
                 hashed_password=password_context.hash(INITIAL_ADMIN_PASSWORD),
                 auth_provider="local",
                 is_admin=True,
+                is_active=True,
                 role="admin",
             )
         )
@@ -135,7 +160,7 @@ def bootstrap_admin() -> None:
 
 @router.get("/setup-status")
 def setup_status():
-    return {"registration_enabled": ALLOW_REGISTRATION}
+    return {"registration_enabled": is_registration_enabled()}
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -146,7 +171,7 @@ def register(
     db: Session = Depends(get_db),
 ):
     _check_rate_limit(request, "register")
-    if not ALLOW_REGISTRATION:
+    if not is_registration_enabled():
         raise HTTPException(
             status_code=403,
             detail="Account registration is disabled. Ask an administrator for access.",
@@ -154,12 +179,15 @@ def register(
     email = str(payload.email).lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="An account already exists for this email address.")
+    role = "admin" if (INITIAL_ADMIN_EMAIL and email == INITIAL_ADMIN_EMAIL) else "owner"
     user = User(
         email=email,
         name=payload.name.strip(),
         hashed_password=password_context.hash(payload.password),
         auth_provider="local",
-        is_admin=False,
+        is_admin=(role == "admin"),
+        is_active=True,
+        role=role,
     )
     db.add(user)
     db.commit()
@@ -180,6 +208,12 @@ def login(
     user = db.query(User).filter(User.email == email).first()
     if not user or not user.hashed_password or not password_context.verify(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
+    if not getattr(user, "is_active", True):
+        raise HTTPException(status_code=403, detail="This account has been suspended. Contact your administrator.")
+    if user.role == "employee" and user.workspace_owner_id:
+        owner = db.query(User).filter(User.id == user.workspace_owner_id).first()
+        if owner and not getattr(owner, "is_active", True):
+            raise HTTPException(status_code=403, detail="This workspace is currently suspended.")
     _set_session(response, user)
     return _user_payload(user)
 
@@ -397,6 +431,8 @@ def reset_password(
 ):
     _check_rate_limit(request, "reset_password")
     user = verify_password_reset_token(payload.token, db)
+    if not getattr(user, "is_active", True):
+        raise HTTPException(status_code=403, detail="This account has been suspended. Contact your administrator.")
     user.hashed_password = password_context.hash(payload.new_password)
     db.commit()
     db.refresh(user)

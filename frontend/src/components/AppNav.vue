@@ -68,6 +68,10 @@
           <Users :size="16" class="rail-icon" />
           <span>Team Access</span>
         </router-link>
+        <router-link v-if="authStore.isAdmin" to="/admin" class="rail-link" @click="mobileOpen = false">
+          <ShieldCheck :size="16" class="rail-icon" />
+          <span>Admin Console</span>
+        </router-link>
       </div>
 
       <div class="mobile-signout">
@@ -104,6 +108,7 @@ import {
   Menu,
   Package,
   Search,
+  ShieldCheck,
   ShoppingBag,
   TrendingUp,
   Users,

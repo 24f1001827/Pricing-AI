@@ -1,0 +1,1010 @@
+<template>
+  <AppShell
+    section="Platform Control Plane"
+    title="Admin Console"
+    subtitle="Manage pilot workspaces, monitor cross-tenant forecast runs, test outbound email, and inspect runtime health."
+  >
+    <template #actions>
+      <button
+        v-if="overview"
+        class="reg-pill"
+        :class="overview.system.registration_enabled ? 'open' : 'invite'"
+        type="button"
+        @click="toggleRegistration"
+      >
+        <span class="reg-dot"></span>
+        {{ overview.system.registration_enabled ? 'Signups: Open' : 'Signups: Invite-Only' }}
+      </button>
+      <n-button secondary :loading="loading" @click="loadAll">
+        <template #icon><RefreshCw :size="14" /></template>
+        Refresh
+      </n-button>
+      <n-button type="primary" @click="openProvisionModal">
+        <template #icon><UserPlus :size="15" /></template>
+        Provision Workspace
+      </n-button>
+    </template>
+
+    <KpiStrip :items="kpiItems" />
+
+    <Motion
+      :initial="{ opacity: 0, y: 10 }"
+      :animate="{ opacity: 1, y: 0 }"
+      :transition="{ duration: 0.28 }"
+    >
+      <div class="pi-surface">
+        <!-- Control Plane Tabs -->
+        <div class="tabs-bar">
+          <button
+            v-for="t in tabItems"
+            :key="t.key"
+            class="tab-btn"
+            :class="{ active: activeTab === t.key }"
+            @click="activeTab = t.key"
+          >
+            <component :is="t.icon" :size="14" />
+            <span>{{ t.label }}</span>
+            <span v-if="t.count != null" class="tab-count pi-mono">{{ t.count }}</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: WORKSPACES & TENANTS -->
+        <div v-if="activeTab === 'workspaces'">
+          <div class="sub-toolbar">
+            <n-input
+              v-model:value="wsSearch"
+              placeholder="Filter workspaces by owner or email…"
+              clearable
+              size="small"
+              style="width: 280px"
+            >
+              <template #prefix><Search :size="13" style="color: var(--ink-3)" /></template>
+            </n-input>
+            <span class="toolbar-note">
+              Showing {{ filteredWorkspaces.length }} workspace(s)
+            </span>
+          </div>
+
+          <n-data-table
+            :columns="workspaceColumns"
+            :data="filteredWorkspaces"
+            :loading="loading"
+            :bordered="false"
+            :striped="true"
+            :pagination="{ pageSize: 12 }"
+          />
+        </div>
+
+        <!-- TAB 2: GLOBAL FORECAST JOBS -->
+        <div v-else-if="activeTab === 'jobs'">
+          <div class="sub-toolbar">
+            <div>
+              <strong style="font-size: 13px; color: var(--ink)">Cross-Workspace Forecast Queue</strong>
+              <span style="margin-left: 8px; font-size: 12px; color: var(--ink-3)">
+                Latest 60 price-elasticity runs across all tenants
+              </span>
+            </div>
+            <n-button size="small" secondary :loading="recovering" @click="recoverStale">
+              Recover Stuck Jobs
+            </n-button>
+          </div>
+
+          <n-data-table
+            :columns="jobColumns"
+            :data="jobs"
+            :loading="loading"
+            :bordered="false"
+            :striped="true"
+            :pagination="{ pageSize: 15 }"
+          />
+        </div>
+
+        <!-- TAB 3: EMAIL & SCHEDULER -->
+        <div v-else-if="activeTab === 'email'" style="padding: 20px 24px">
+          <div class="email-top-grid">
+            <div class="diag-card">
+              <div class="diag-head">
+                <Mail :size="16" style="color: var(--brand)" />
+                <strong>Live Outbound SMTP Test</strong>
+              </div>
+              <p class="diag-sub">
+                <template v-if="overview?.system?.smtp_configured">
+                  Connected to <code class="pi-mono">{{ overview.system.smtp_host }}</code> (from <code class="pi-mono">{{ overview.system.smtp_from }}</code>)
+                </template>
+                <template v-else>
+                  <code>SMTP_HOST</code> is not set in <code>.env</code> yet. Configure Resend, Brevo, or a Gmail App Password to send live emails.
+                </template>
+              </p>
+              <div class="smtp-row">
+                <n-input v-model:value="testEmailTo" placeholder="recipient@company.com" size="small" />
+                <n-button
+                  type="primary"
+                  size="small"
+                  :loading="sendingTestEmail"
+                  :disabled="!testEmailTo.trim()"
+                  @click="sendTestEmail"
+                >
+                  Send Test Email
+                </n-button>
+              </div>
+            </div>
+
+            <div class="diag-card">
+              <div class="diag-head">
+                <Clock :size="16" style="color: var(--brand)" />
+                <strong>Background Scheduler ({{ overview?.system?.scheduler_timezone || 'UTC' }})</strong>
+              </div>
+              <p class="diag-sub">
+                Status:
+                <strong :style="{ color: overview?.system?.scheduler_running ? 'var(--brand)' : 'var(--warn)' }">
+                  {{ overview?.system?.scheduler_running ? 'Running' : 'Stopped (set RUN_SCHEDULER=true)' }}
+                </strong>
+              </p>
+              <div v-if="overview?.system?.scheduler_jobs?.length" class="sched-jobs">
+                <div v-for="sj in overview.system.scheduler_jobs" :key="sj.id" class="sched-job-pill pi-mono">
+                  <span>{{ sj.id }}</span>
+                  <span>next: {{ formatDate(sj.next_run_time) }}</span>
+                </div>
+              </div>
+              <p v-else class="diag-sub" style="margin-top: 6px">
+                Enable <code>RUN_SCHEDULER=true</code> in production to run 15-min report checks and nightly evaluations.
+              </p>
+            </div>
+          </div>
+
+          <h3 class="sub-heading">Recent Report Deliveries Across Workspaces</h3>
+          <n-data-table
+            :columns="emailColumns"
+            :data="emailRuns"
+            :bordered="false"
+            :striped="true"
+            size="small"
+            :pagination="{ pageSize: 12 }"
+          />
+        </div>
+
+        <!-- TAB 4: SYSTEM HEALTH & ADMIN CONFIG -->
+        <div v-else-if="activeTab === 'system'" style="padding: 22px 24px">
+          <div class="sys-grid">
+            <div class="sys-card">
+              <span class="sys-label">Database Engine</span>
+              <strong class="sys-val pi-mono">
+                {{ overview?.system?.database_dialect || 'unknown' }}
+              </strong>
+              <span class="sys-badge" :class="overview?.system?.database_ok ? 'ok' : 'warn'">
+                {{ overview?.system?.database_ok ? 'Healthy · Connected' : 'Connection Error' }}
+              </span>
+            </div>
+
+            <div class="sys-card">
+              <span class="sys-label">Yukti AI Advisor LLM</span>
+              <strong class="sys-val pi-mono">
+                {{ overview?.system?.llm_provider || 'groq' }}
+              </strong>
+              <span class="sys-badge" :class="overview?.system?.llm_key_configured ? 'ok' : 'warn'">
+                {{ overview?.system?.llm_key_configured ? 'API Key Configured' : 'Deterministic Fallback Mode' }}
+              </span>
+            </div>
+
+            <div class="sys-card">
+              <span class="sys-label">Training Job Queue</span>
+              <strong class="sys-val pi-mono">
+                {{ overview?.system?.job_queue_backend || 'auto' }}
+              </strong>
+              <span class="sys-badge ok">
+                {{ overview?.system?.redis_configured ? 'Redis Worker Ready' : 'In-Process Background Worker' }}
+              </span>
+            </div>
+
+            <div class="sys-card">
+              <span class="sys-label">Public Account Signups</span>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px">
+                <strong class="sys-val">
+                  {{ overview?.system?.registration_enabled ? 'Enabled' : 'Invite-Only' }}
+                </strong>
+                <n-switch
+                  :value="Boolean(overview?.system?.registration_enabled)"
+                  @update:value="toggleRegistration"
+                />
+              </div>
+              <span class="sys-note">Disable during private concierge pilots so only provisioned owners can sign in.</span>
+            </div>
+          </div>
+
+          <div class="cli-box">
+            <div class="diag-head" style="margin-bottom: 8px">
+              <Terminal :size="16" style="color: var(--brand)" />
+              <strong>Admin Configuration Reference (.env &amp; CLI)</strong>
+            </div>
+            <p class="diag-sub" style="margin-bottom: 12px">
+              You can configure Platform Administrators automatically via environment variables on startup, or promote/create admins anytime using the backend CLI:
+            </p>
+            <pre class="code-block pi-mono"># Option 1 — Automatic startup bootstrap / promotion in backend/.env
+INITIAL_ADMIN_EMAIL=founder@yourdomain.com
+INITIAL_ADMIN_PASSWORD=YourStrong12CharPassword!
+
+# Option 2 — Promote or create admins anytime via CLI (inside backend/)
+python manage_admin.py list
+python manage_admin.py promote founder@yourdomain.com
+python manage_admin.py create ops@yourdomain.com --name "Ops Admin" --password "StrongPassword123!"</pre>
+          </div>
+        </div>
+      </div>
+    </Motion>
+
+    <!-- Provision Pilot Workspace Modal -->
+    <n-modal v-model:show="showProvisionModal" preset="card" title="Provision New Workspace" style="width: 480px">
+      <div class="modal-form">
+        <label>Workspace / Owner Name</label>
+        <n-input v-model:value="provForm.name" placeholder="e.g. Aarav Roasters Pvt Ltd" />
+
+        <label>Owner Email</label>
+        <n-input v-model:value="provForm.email" placeholder="owner@company.com" />
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+          <div>
+            <label>Initial Password (min. 8 chars)</label>
+            <n-input v-model:value="provForm.password" type="password" show-password-on="click" placeholder="••••••••" />
+          </div>
+          <div>
+            <label>Account Role</label>
+            <n-select
+              v-model:value="provForm.role"
+              :options="[
+                { label: 'Workspace Owner', value: 'owner' },
+                { label: 'Platform Admin', value: 'admin' },
+              ]"
+            />
+          </div>
+        </div>
+
+        <div class="seed-box">
+          <n-checkbox v-model:checked="provForm.seed_demo">
+            <strong>Seed realistic demo catalog &amp; 36 days of orders</strong>
+          </n-checkbox>
+          <p class="seed-sub">
+            Pre-loads 4 specialty SKUs with unit costs, min/max limits, and ~70 historical orders so the workspace is ready for live pitch demos immediately.
+          </p>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px">
+          <n-button @click="showProvisionModal = false">Cancel</n-button>
+          <n-button type="primary" :loading="provisioning" @click="submitProvision">
+            Create Workspace
+          </n-button>
+        </div>
+      </div>
+    </n-modal>
+
+    <!-- Reset User Password Modal -->
+    <n-modal v-model:show="showPwModal" preset="card" :title="`Reset Password · ${pwTarget?.name || ''}`" style="width: 420px">
+      <div class="modal-form">
+        <p style="margin: 0; font-size: 12.5px; color: var(--ink-3)">
+          Set a new password for <strong style="color: var(--ink)">{{ pwTarget?.email }}</strong>.
+        </p>
+        <label>New Password (min. 8 characters)</label>
+        <n-input v-model:value="newPasswordVal" type="password" show-password-on="click" placeholder="••••••••" />
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px">
+          <n-button @click="showPwModal = false">Cancel</n-button>
+          <n-button type="primary" :loading="savingPw" @click="submitPwReset">Update Password</n-button>
+        </div>
+      </div>
+    </n-modal>
+  </AppShell>
+</template>
+
+<script setup>
+import { computed, h, onMounted, ref } from 'vue'
+import { Motion } from 'motion-v'
+import { toast } from 'vue-sonner'
+import {
+  Activity,
+  Building2,
+  Clock,
+  Cpu,
+  Mail,
+  RefreshCw,
+  Search,
+  Terminal,
+  UserPlus,
+} from 'lucide-vue-next'
+import {
+  NButton,
+  NCheckbox,
+  NDataTable,
+  NInput,
+  NModal,
+  NPopconfirm,
+  NSelect,
+  NSwitch,
+  NTag,
+} from 'naive-ui'
+import { useAuthStore } from '@/stores/auth'
+import AppShell from '@/components/AppShell.vue'
+import KpiStrip from '@/components/KpiStrip.vue'
+import api from '@/services/api'
+
+const authStore = useAuthStore()
+
+const loading = ref(false)
+const activeTab = ref('workspaces')
+const overview = ref(null)
+const workspaces = ref([])
+const jobs = ref([])
+const emailRuns = ref([])
+const wsSearch = ref('')
+
+// Provision Modal
+const showProvisionModal = ref(false)
+const provisioning = ref(false)
+const provForm = ref({
+  name: '',
+  email: '',
+  password: '',
+  role: 'owner',
+  seed_demo: true,
+})
+
+// Password Reset Modal
+const showPwModal = ref(false)
+const pwTarget = ref(null)
+const newPasswordVal = ref('')
+const savingPw = ref(false)
+
+// Actions
+const recovering = ref(false)
+const testEmailTo = ref(authStore.user?.email || '')
+const sendingTestEmail = ref(false)
+
+const tabItems = computed(() => [
+  { key: 'workspaces', label: 'Workspaces', icon: Building2, count: workspaces.value.length },
+  { key: 'jobs', label: 'Forecast Engine', icon: Cpu, count: jobs.value.length },
+  { key: 'email', label: 'Email & Scheduler', icon: Mail, count: emailRuns.value.length },
+  { key: 'system', label: 'System & Setup', icon: Activity, count: null },
+])
+
+const kpiItems = computed(() => {
+  const k = overview.value?.kpis
+  const sys = overview.value?.system
+  if (!k) return []
+  return [
+    {
+      label: 'Active Workspaces',
+      value: `${k.active_workspaces} / ${k.total_workspaces}`,
+      badge: `${k.total_staff} staff`,
+      tone: 'pos',
+      sub: 'Provisioned owner & admin tenants',
+    },
+    {
+      label: 'Platform Volume',
+      value: `$${Number(k.platform_gmv || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}`,
+      sub: `${k.total_orders.toLocaleString('en-US')} orders · ${k.total_skus} SKUs`,
+    },
+    {
+      label: 'Forecast Runs (24h)',
+      value: `${k.jobs_completed_24h} completed`,
+      badge: k.jobs_failed_24h > 0 ? `${k.jobs_failed_24h} failed` : k.jobs_running > 0 ? `${k.jobs_running} running` : 'Healthy',
+      tone: k.jobs_failed_24h > 0 ? 'warn' : 'pos',
+      sub: 'Cross-workspace demand jobs',
+    },
+    {
+      label: 'Infrastructure',
+      value: sys?.database_ok ? 'Operational' : 'Degraded',
+      badge: sys?.smtp_configured ? 'SMTP Live' : 'Console Mode',
+      tone: sys?.database_ok ? 'pos' : 'danger',
+      sub: `${k.emails_sent} report emails delivered`,
+    },
+  ]
+})
+
+const filteredWorkspaces = computed(() => {
+  const q = wsSearch.value.trim().toLowerCase()
+  if (!q) return workspaces.value
+  return workspaces.value.filter(
+    (w) => w.name?.toLowerCase().includes(q) || w.email?.toLowerCase().includes(q)
+  )
+})
+
+function formatDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+const workspaceColumns = computed(() => [
+  {
+    title: 'Workspace / Owner',
+    key: 'name',
+    render: (r) =>
+      h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, [
+        h('strong', { style: 'font-weight:600;color:var(--ink)' }, r.name),
+        h('span', { class: 'pi-mono', style: 'font-size:11.5px;color:var(--ink-3)' }, r.email),
+      ]),
+  },
+  {
+    title: 'Role & Status',
+    key: 'role',
+    render: (r) =>
+      h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, [
+        h(
+          NTag,
+          { type: r.role === 'admin' ? 'info' : 'default', size: 'small', round: true },
+          { default: () => (r.role === 'admin' ? 'Admin' : 'Owner') }
+        ),
+        h(
+          NTag,
+          { type: r.is_active ? 'success' : 'error', size: 'small', round: true },
+          { default: () => (r.is_active ? 'Active' : 'Suspended') }
+        ),
+      ]),
+  },
+  {
+    title: 'Catalog & Staff',
+    key: 'usage',
+    render: (r) =>
+      h('span', { class: 'pi-tabular', style: 'font-size:12.5px' }, `${r.sku_count} SKUs · ${r.staff_count} staff`),
+  },
+  {
+    title: 'Orders & GMV',
+    key: 'orders',
+    render: (r) =>
+      h('div', { style: 'display:flex;flex-direction:column;gap:1px' }, [
+        h('strong', { class: 'pi-mono' }, `$${Number(r.gross_revenue || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })}`),
+        h('span', { style: 'font-size:11px;color:var(--ink-3)' }, `${r.order_count} orders`),
+      ]),
+  },
+  {
+    title: 'Latest Forecast',
+    key: 'forecast',
+    render: (r) => {
+      if (!r.last_forecast_status) return h('span', { style: 'color:var(--ink-4);font-size:12px' }, 'None yet')
+      const t = { completed: 'success', failed: 'error', training: 'warning', pending: 'default' }[r.last_forecast_status] || 'default'
+      return h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, [
+        h(NTag, { type: t, size: 'tiny', round: true, style: 'width:fit-content' }, { default: () => r.last_forecast_status }),
+        h('span', { style: 'font-size:11px;color:var(--ink-3)' }, formatDate(r.last_forecast_at)),
+      ])
+    },
+  },
+  {
+    title: '',
+    key: 'actions',
+    align: 'right',
+    render: (r) => {
+      const isSelf = r.id === authStore.user?.id
+      return h('div', { style: 'display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap' }, [
+        h(
+          NButton,
+          { size: 'tiny', secondary: true, onClick: () => openPwModal(r) },
+          { default: () => 'Password' }
+        ),
+        !isSelf
+          ? h(
+              NButton,
+              {
+                size: 'tiny',
+                secondary: true,
+                onClick: () => toggleRole(r),
+              },
+              { default: () => (r.role === 'admin' ? 'Make Owner' : 'Make Admin') }
+            )
+          : null,
+        !isSelf
+          ? h(
+              NButton,
+              {
+                size: 'tiny',
+                type: r.is_active ? 'warning' : 'primary',
+                secondary: true,
+                onClick: () => toggleSuspend(r),
+              },
+              { default: () => (r.is_active ? 'Suspend' : 'Reactivate') }
+            )
+          : null,
+        !isSelf
+          ? h(
+              NPopconfirm,
+              { onPositiveClick: () => deleteWorkspace(r) },
+              {
+                default: () => `Permanently delete ${r.name} and all its catalog/orders?`,
+                trigger: () =>
+                  h(NButton, { size: 'tiny', type: 'error', quaternary: true }, { default: () => 'Delete' }),
+              }
+            )
+          : null,
+      ])
+    },
+  },
+])
+
+const jobColumns = [
+  {
+    title: 'Workspace',
+    key: 'workspace_name',
+    render: (r) =>
+      h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, [
+        h('strong', { style: 'color:var(--ink)' }, r.workspace_name),
+        h('span', { class: 'pi-mono', style: 'font-size:11px;color:var(--ink-3)' }, r.workspace_email),
+      ]),
+  },
+  {
+    title: 'Status',
+    key: 'status',
+    render: (r) => {
+      const t = { completed: 'success', failed: 'error', training: 'warning', pending: 'default' }[r.status] || 'default'
+      return h(NTag, { type: t, size: 'small', round: true }, { default: () => r.status })
+    },
+  },
+  { title: 'Trigger', key: 'trigger' },
+  {
+    title: 'Order Rows',
+    key: 'records',
+    render: (r) => h('span', { class: 'pi-mono' }, r.records ?? '—'),
+  },
+  {
+    title: 'Fit Score',
+    key: 'fit_score',
+    render: (r) =>
+      r.fit_score != null
+        ? h('strong', { class: 'pi-mono', style: 'color:var(--brand)' }, `${r.fit_score}%`)
+        : '—',
+  },
+  {
+    title: 'Duration',
+    key: 'duration_sec',
+    render: (r) => h('span', { class: 'pi-mono' }, r.duration_sec != null ? `${r.duration_sec}s` : '—'),
+  },
+  {
+    title: 'Started',
+    key: 'created_at',
+    render: (r) => h('span', { class: 'pi-mono', style: 'font-size:11.5px' }, formatDate(r.created_at)),
+  },
+  {
+    title: 'Details',
+    key: 'error_message',
+    render: (r) =>
+      r.error_message
+        ? h('span', { style: 'color:var(--danger);font-size:12px' }, r.error_message)
+        : h('span', { style: 'color:var(--ink-4)' }, 'OK'),
+  },
+]
+
+const emailColumns = [
+  {
+    title: 'Time',
+    key: 'created_at',
+    render: (r) => h('span', { class: 'pi-mono', style: 'font-size:11.5px' }, formatDate(r.created_at)),
+  },
+  { title: 'Workspace', key: 'workspace_name' },
+  {
+    title: 'Period',
+    key: 'period',
+    render: (r) => h('span', { class: 'pi-mono', style: 'font-size:11.5px' }, `${r.period_start} → ${r.period_end}`),
+  },
+  { title: 'Trigger', key: 'trigger' },
+  {
+    title: 'Recipients',
+    key: 'recipients',
+    render: (r) => (r.recipients || []).join(', '),
+  },
+  {
+    title: 'Status',
+    key: 'status',
+    render: (r) =>
+      h('div', { style: 'display:flex;align-items:center;gap:6px' }, [
+        h(NTag, { type: r.status === 'sent' ? 'success' : 'error', size: 'tiny', round: true }, { default: () => r.status }),
+        r.error ? h('span', { style: 'font-size:11px;color:var(--danger)' }, r.error) : null,
+      ]),
+  },
+]
+
+async function loadAll() {
+  loading.value = true
+  try {
+    const [ovRes, wsRes, jobsRes, emRes] = await Promise.all([
+      api.get('/admin/overview'),
+      api.get('/admin/workspaces'),
+      api.get('/admin/jobs'),
+      api.get('/admin/email-runs'),
+    ])
+    overview.value = ovRes.data
+    workspaces.value = wsRes.data?.workspaces || []
+    jobs.value = jobsRes.data?.jobs || []
+    emailRuns.value = emRes.data?.runs || []
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Failed to load Admin Console data')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function toggleRegistration() {
+  if (!overview.value) return
+  const next = !overview.value.system.registration_enabled
+  try {
+    const res = await api.put('/admin/settings', { registration_enabled: next })
+    overview.value.system.registration_enabled = res.data.registration_enabled
+    toast.success(next ? 'Public signups enabled' : 'Switched to Invite-Only mode')
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Could not update signup mode')
+  }
+}
+
+function openProvisionModal() {
+  provForm.value = { name: '', email: '', password: '', role: 'owner', seed_demo: true }
+  showProvisionModal.value = true
+}
+
+async function submitProvision() {
+  if (!provForm.value.name.trim() || !provForm.value.email.trim() || provForm.value.password.length < 8) {
+    toast.error('Enter name, valid email, and a password of at least 8 characters')
+    return
+  }
+  provisioning.value = true
+  try {
+    const res = await api.post('/admin/workspaces', provForm.value)
+    const seededMsg = res.data?.seeded
+      ? ` (seeded ${res.data.seeded.products_seeded} SKUs & ${res.data.seeded.orders_seeded} orders)`
+      : ''
+    toast.success(`Created workspace for ${res.data.email}${seededMsg}`)
+    showProvisionModal.value = false
+    await loadAll()
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Failed to provision workspace')
+  } finally {
+    provisioning.value = false
+  }
+}
+
+async function toggleSuspend(ws) {
+  try {
+    await api.patch(`/admin/users/${ws.id}`, { is_active: !ws.is_active })
+    toast.success(`${ws.is_active ? 'Suspended' : 'Reactivated'} ${ws.email}`)
+    await loadAll()
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Could not update workspace status')
+  }
+}
+
+async function toggleRole(ws) {
+  const nextRole = ws.role === 'admin' ? 'owner' : 'admin'
+  try {
+    await api.patch(`/admin/users/${ws.id}`, { role: nextRole })
+    toast.success(`Updated ${ws.email} role to ${nextRole}`)
+    await loadAll()
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Could not change role')
+  }
+}
+
+function openPwModal(ws) {
+  pwTarget.value = ws
+  newPasswordVal.value = ''
+  showPwModal.value = true
+}
+
+async function submitPwReset() {
+  if (!pwTarget.value) return
+  if (newPasswordVal.value.length < 8) {
+    toast.error('Password must contain at least 8 characters')
+    return
+  }
+  savingPw.value = true
+  try {
+    await api.put(`/admin/users/${pwTarget.value.id}/password`, { new_password: newPasswordVal.value })
+    toast.success(`Updated password for ${pwTarget.value.email}`)
+    showPwModal.value = false
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Failed to reset password')
+  } finally {
+    savingPw.value = false
+  }
+}
+
+async function deleteWorkspace(ws) {
+  try {
+    await api.delete(`/admin/workspaces/${ws.id}`)
+    toast.success(`Deleted workspace ${ws.email}`)
+    await loadAll()
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Failed to delete workspace')
+  }
+}
+
+async function recoverStale() {
+  recovering.value = true
+  try {
+    const res = await api.post('/admin/jobs/recover-stale')
+    toast.success(`Checked queue — recovered ${res.data.recovered} stale job(s)`)
+    await loadAll()
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'Could not recover stale jobs')
+  } finally {
+    recovering.value = false
+  }
+}
+
+async function sendTestEmail() {
+  sendingTestEmail.value = true
+  try {
+    const res = await api.post('/admin/test-email', { to_email: testEmailTo.value.trim() })
+    toast.success(`Test email delivered to ${res.data.to_email}`)
+  } catch (err) {
+    toast.error(err.response?.data?.detail || 'SMTP test failed')
+  } finally {
+    sendingTestEmail.value = false
+  }
+}
+
+onMounted(loadAll)
+</script>
+
+<style scoped>
+.reg-pill {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-subtle);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: border-color 0.14s;
+}
+
+.reg-pill.open {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.reg-pill.invite {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.reg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tabs-bar {
+  display: flex;
+  gap: 4px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hairline);
+  overflow-x: auto;
+}
+
+.tab-btn {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.tab-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--ink);
+}
+
+.tab-btn.active {
+  background: var(--bg-subtle);
+  border-color: var(--brand-border);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.tab-count {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--ink-3);
+}
+
+.sub-toolbar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbar-note {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.email-top-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.diag-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--bg-subtle);
+}
+
+.diag-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.diag-sub {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  line-height: 1.55;
+}
+
+.diag-sub code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--brand);
+  font-size: 11.5px;
+}
+
+.smtp-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sched-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sched-job-pill {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.sub-heading {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.sys-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.sys-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sys-label {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+}
+
+.sys-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sys-badge {
+  width: fit-content;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.sys-badge.ok {
+  background: var(--pos-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--pos);
+}
+
+.sys-badge.warn {
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  color: var(--warn);
+}
+
+.sys-note {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  line-height: 1.45;
+}
+
+.cli-box {
+  padding: 18px 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline);
+  background: var(--bg-subtle);
+}
+
+.code-block {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 9px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--hairline);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-form label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.seed-box {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+}
+
+.seed-sub {
+  margin: 4px 0 0 24px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+</style>

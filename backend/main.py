@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from api.ab_tests import router as ab_tests_router
+from api.admin import router as admin_router
 from api.auth import bootstrap_admin, router as auth_router
 from api.notifications import router as notifications_router
 from api.orders import router as orders_router
@@ -53,6 +54,7 @@ app.include_router(notifications_router, prefix="/notifications", tags=["notific
 app.include_router(ab_tests_router, prefix="/ab-tests", tags=["ab-tests"])
 app.include_router(reports_router, prefix="/reports", tags=["reports"])
 app.include_router(team_router, prefix="/team", tags=["team"])
+app.include_router(admin_router, prefix="/admin", tags=["admin"])
 
 
 @app.get("/health")

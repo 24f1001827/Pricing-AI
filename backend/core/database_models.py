@@ -14,6 +14,7 @@ class User(Base):
     auth_provider = Column(String, default="local")
     hashed_password = Column(String, nullable=True)
     is_admin = Column(Boolean, default=False, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
     role = Column(String, default="owner", nullable=False)  # admin | owner | employee
     workspace_owner_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     reference_data_path = Column(String, nullable=True)

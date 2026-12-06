@@ -64,6 +64,7 @@ import {
   LayoutDashboard,
   Moon,
   Package,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Search,
@@ -149,6 +150,17 @@ const allItems = computed(() => {
       group: 'Navigation',
       icon: Users,
       run: () => router.push('/team'),
+    })
+  }
+
+  if (authStore.isAdmin) {
+    items.push({
+      id: 'nav-admin',
+      title: 'Platform Admin Console',
+      sub: 'Provision pilot workspaces, inspect jobs & runtime health',
+      group: 'Platform',
+      icon: ShieldCheck,
+      run: () => router.push('/admin'),
     })
   }
 

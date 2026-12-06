@@ -48,6 +48,12 @@ def get_current_user(
     user = db.query(User).filter(User.id == int(user_id)).first()
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
+    if not getattr(user, "is_active", True):
+        raise HTTPException(status_code=403, detail="Account is suspended")
+    if get_user_role(user) == "employee" and user.workspace_owner_id:
+        owner = db.query(User).filter(User.id == int(user.workspace_owner_id)).first()
+        if owner and not getattr(owner, "is_active", True):
+            raise HTTPException(status_code=403, detail="Workspace is suspended")
 
     return user
 

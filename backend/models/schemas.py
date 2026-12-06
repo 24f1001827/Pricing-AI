@@ -76,3 +76,30 @@ class ResetPasswordRequest(BaseModel):
 class StaffPasswordResetRequest(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
+
+class AdminProvisionWorkspaceRequest(RegisterRequest):
+    role: Literal["owner", "admin"] = "owner"
+    seed_demo: bool = False
+
+
+class AdminUpdateUserRequest(BaseModel):
+    is_active: Optional[bool] = None
+    role: Optional[Literal["owner", "admin"]] = None
+
+
+class AdminSettingsUpdateRequest(BaseModel):
+    registration_enabled: bool
+
+
+class AdminTestEmailRequest(BaseModel):
+    to_email: str = Field(min_length=3, max_length=254)
+
+    @field_validator("to_email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        email = value.strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise ValueError("Enter a valid email address")
+        return email
+
+
